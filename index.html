@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ninja Looter Report — Know your ninjas</title>
+<meta name="description" content="Flags groupmates who roll Need on loot their class can't use, keeps a ninja tally, and shames them in chat. A WoW Classic-era addon by Luffy.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --canvas:#0d0d12; --surface:#121218; --surface2:#1b1b23; --border:#2b2b33;
+  --text:#ededf5; --muted:#9494a8;
+  --accent:#ff3b5c; --accent-hot:#ff8a3d; --accent-hi:#ff5c78;
+  --common:#9d9d9d; --uncommon:#1eff00; --rare:#0070dd; --epic:#a335ee; --legendary:#ff8000; --artifact:#e6cc80;
+  --ui:'Archivo',system-ui,sans-serif; --mono:'JetBrains Mono',ui-monospace,monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:var(--canvas);color:var(--text);font-family:var(--ui);font-size:16px;line-height:1.6;overflow-x:hidden}
+::selection{background:var(--accent);color:#fff}
+
+/* ---------- shared ---------- */
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+section{padding:96px 0;position:relative}
+h2{font-size:clamp(28px,4vw,40px);font-weight:800;letter-spacing:-.02em;margin-bottom:12px}
+.kicker{font-family:var(--mono);font-size:12px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--accent);margin-bottom:14px;display:block}
+.lede{color:var(--muted);max-width:640px;margin-bottom:48px}
+.rarity-strip{height:2px;background:linear-gradient(90deg,var(--common) 0 16%,var(--uncommon) 16% 33%,var(--rare) 33% 50%,var(--epic) 50% 66%,var(--legendary) 66% 83%,var(--artifact) 83% 100%);opacity:.55}
+
+/* reveal animation */
+.rv{opacity:0;transform:translateY(26px);transition:opacity .7s ease,transform .7s cubic-bezier(.16,1,.3,1)}
+.rv.on{opacity:1;transform:none}
+
+/* ---------- nav ---------- */
+nav{position:fixed;top:0;left:0;right:0;z-index:50;background:rgba(13,13,18,.82);backdrop-filter:blur(12px);border-bottom:1px solid var(--border)}
+nav .wrap{display:flex;align-items:center;justify-content:space-between;height:60px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:17px;letter-spacing:-.01em;text-decoration:none;color:var(--text)}
+.brand svg{flex:none}
+.navlinks{display:flex;gap:26px;align-items:center}
+.navlinks a{color:var(--muted);text-decoration:none;font-size:14px;font-weight:600;transition:color .2s}
+.navlinks a:hover{color:var(--text)}
+.navlinks a.btn{color:#fff}
+.navlinks a.btn:hover{color:#fff}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 20px;border-radius:10px;font-family:var(--ui);font-weight:700;font-size:14px;text-decoration:none;cursor:pointer;border:0;transition:transform .15s ease,box-shadow .2s ease,background .2s}
+.btn-primary{background:var(--accent);color:#fff;box-shadow:0 0 0 rgba(255,59,92,0)}
+.btn-primary:hover{background:var(--accent-hi);transform:translateY(-2px);box-shadow:0 8px 28px rgba(255,59,92,.35)}
+.btn-ghost{background:transparent;color:var(--text);border:1px solid var(--border)}
+.btn-ghost:hover{border-color:var(--accent);transform:translateY(-2px)}
+.nav-cta{padding:8px 16px;font-size:13px}
+
+/* ---------- hero ---------- */
+header{position:relative;padding:150px 0 90px;overflow:hidden}
+header::before{content:"";position:absolute;inset:-40% -20% auto;height:120%;background:
+  radial-gradient(560px 340px at 78% 18%,rgba(255,138,61,.14),transparent 65%),
+  radial-gradient(640px 420px at 20% 8%,rgba(255,59,92,.10),transparent 65%);
+  pointer-events:none}
+.hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:56px;align-items:center;position:relative}
+.hero h1{font-size:clamp(40px,6vw,68px);font-weight:800;letter-spacing:-.03em;line-height:1.04;margin-bottom:20px}
+.hero h1 .red{color:var(--accent)}
+.hero p{color:var(--muted);font-size:18px;max-width:520px;margin-bottom:32px}
+.hero-ctas{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:26px}
+.hero-meta{font-family:var(--mono);font-size:12px;color:var(--muted);letter-spacing:.04em}
+.hero-meta b{color:var(--text);font-weight:600}
+
+/* foil sweep on card */
+@keyframes foil{0%{transform:translateX(-160%) skewX(-18deg)}100%{transform:translateX(260%) skewX(-18deg)}}
+.foil{position:relative;overflow:hidden}
+.foil::after{content:"";position:absolute;top:-20%;bottom:-20%;width:34%;left:0;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.09),transparent);
+  animation:foil 5.5s ease-in-out infinite}
+
+/* ---------- the ninja card (hero visual) ---------- */
+.card{background:var(--surface);border:1px solid rgba(255,128,0,.5);border-radius:16px;padding:18px;width:min(360px,100%);margin:0 auto;position:relative;box-shadow:0 24px 70px rgba(0,0,0,.55),0 0 46px rgba(255,128,0,.10)}
+.card-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.card-brand{font-family:var(--mono);font-size:10px;font-weight:600;letter-spacing:.16em;color:var(--accent)}
+.card-nav{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.art{border:1px solid rgba(255,128,0,.55);border-radius:12px;height:170px;position:relative;display:flex;align-items:flex-end;justify-content:center;overflow:hidden;
+  background:linear-gradient(100deg,rgba(120,60,30,.35),rgba(20,30,70,.35)),var(--surface2)}
+.art::before{content:"";position:absolute;bottom:14px;left:50%;transform:translateX(-50%);width:150px;height:26px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,128,0,.4),transparent)}
+.ninja{width:96px;height:130px;position:relative;z-index:1}
+.portrait{position:absolute;top:10px;left:10px;width:38px;height:38px;border-radius:50%;border:2px solid var(--epic);background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:16px;z-index:2}
+.itemicon{position:absolute;top:10px;right:10px;width:38px;height:38px;border-radius:8px;border:1px solid var(--legendary);background:var(--surface2);display:flex;align-items:center;justify-content:center;box-shadow:0 0 14px rgba(255,128,0,.45);z-index:2}
+.card-body{text-align:center;padding:14px 6px 4px}
+.ninjaname{font-size:20px;font-weight:800;color:#a9a9f5;letter-spacing:-.01em}
+.tierpill{display:inline-flex;align-items:center;gap:6px;margin:8px 0 6px;padding:4px 12px;border-radius:999px;font-family:var(--mono);font-size:10px;font-weight:600;letter-spacing:.14em;color:var(--legendary);border:1px solid rgba(255,128,0,.55);background:rgba(255,128,0,.12)}
+.carditem{color:var(--legendary);font-weight:700;font-size:15px}
+.cardsub{color:var(--muted);font-size:12px;margin-top:2px}
+.alert{margin:10px 0 6px;font-family:var(--mono);font-size:10.5px;font-weight:600;letter-spacing:.06em;color:var(--accent)}
+.tally{color:var(--muted);font-size:12px;font-family:var(--mono)}
+.card-btns{display:flex;gap:10px;margin-top:14px}
+.card-btn{flex:1;padding:9px 0;border-radius:10px;font-weight:700;font-size:13px;text-align:center}
+.card-btn.solid{background:var(--accent);color:#fff}
+.card-btn.line{border:1px solid var(--border);color:var(--text)}
+
+/* roll line under card */
+.rollline{margin:18px auto 0;width:min(360px,100%);background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:10px 14px;font-family:var(--mono);font-size:11.5px;color:var(--muted)}
+.rollline b{color:#a9a9f5;font-weight:600}
+.rollline .need{color:var(--accent);font-weight:600}
+.rollline .flag{color:var(--legendary)}
+
+/* ---------- features ---------- */
+.feat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+.feat{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:26px;transition:transform .25s ease,border-color .25s ease,box-shadow .25s ease}
+.feat:hover{transform:translateY(-6px);border-color:rgba(255,59,92,.45);box-shadow:0 18px 44px rgba(0,0,0,.45)}
+.feat .ic{width:42px;height:42px;border-radius:10px;background:rgba(255,59,92,.10);border:1px solid rgba(255,59,92,.3);display:flex;align-items:center;justify-content:center;margin-bottom:18px}
+.feat h3{font-size:17px;font-weight:700;margin-bottom:8px;letter-spacing:-.01em}
+.feat p{color:var(--muted);font-size:14px}
+
+/* rarity card variants */
+.feat.u{border-top:2px solid var(--uncommon)} .feat.u:hover{border-color:var(--uncommon)}
+.feat.r{border-top:2px solid var(--rare)} .feat.r:hover{border-color:var(--rare)}
+.feat.e{border-top:2px solid var(--epic)} .feat.e:hover{border-color:var(--epic)}
+.feat.l{border-top:2px solid var(--legendary)} .feat.l:hover{border-color:var(--legendary)}
+
+/* ---------- rules section ---------- */
+.rules-grid{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:start}
+.rule-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:26px}
+.rule-card h3{font-size:16px;font-weight:700;margin-bottom:16px}
+.rule{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid rgba(43,43,51,.6);font-size:14px}
+.rule:last-child{border-bottom:0}
+.rule .dot{flex:none;width:8px;height:8px;border-radius:50%;margin-top:7px;background:var(--accent)}
+.rule .dot.off{background:var(--muted);opacity:.5}
+.rule b{display:block;font-weight:700}
+.rule span{color:var(--muted);font-size:13px}
+.rule code{font-family:var(--mono);font-size:12px;color:var(--legendary)}
+
+/* check mock terminal */
+.term{background:#0a0a0e;border:1px solid var(--border);border-radius:14px;overflow:hidden}
+.term-bar{display:flex;gap:6px;padding:10px 14px;border-bottom:1px solid var(--border);background:var(--surface)}
+.term-bar i{width:10px;height:10px;border-radius:50%;background:var(--border)}
+.term-body{padding:18px;font-family:var(--mono);font-size:12.5px;line-height:1.9;color:var(--muted)}
+.term-body .cmd{color:var(--text)}
+.term-body .ok{color:var(--uncommon)}
+.term-body .nin{color:var(--accent);font-weight:600}
+.term-body .p{color:#5a5a70}
+
+/* ---------- commands ---------- */
+.cmd-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 22px}
+.cmdrow{display:flex;gap:14px;align-items:baseline;padding:9px 12px;border-radius:8px;transition:background .15s}
+.cmdrow:hover{background:var(--surface2)}
+.cmdrow code{font-family:var(--mono);font-size:13px;color:var(--accent-hi);white-space:nowrap;min-width:150px}
+.cmdrow span{color:var(--muted);font-size:13.5px}
+
+/* ---------- install ---------- */
+.install-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-bottom:40px}
+.step{position:relative;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:26px}
+.step .num{font-family:var(--mono);font-size:12px;font-weight:600;color:var(--accent);letter-spacing:.14em;margin-bottom:12px;display:block}
+.step h3{font-size:16px;font-weight:700;margin-bottom:8px}
+.step p{color:var(--muted);font-size:14px}
+.step code{font-family:var(--mono);font-size:12px;color:var(--legendary)}
+.compat{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.compat span{font-family:var(--mono);font-size:12px;color:var(--muted);border:1px solid var(--border);border-radius:999px;padding:6px 14px}
+.compat b{color:var(--text);font-weight:600}
+
+/* ---------- footer ---------- */
+footer{border-top:1px solid var(--border);padding:40px 0}
+footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap}
+footer p{color:var(--muted);font-size:13px}
+footer a{color:var(--accent-hi);text-decoration:none}
+footer a:hover{text-decoration:underline}
+
+/* ---------- responsive ---------- */
+@media(max-width:900px){
+  .hero-grid{grid-template-columns:1fr;gap:44px}
+  .feat-grid{grid-template-columns:1fr 1fr}
+  .rules-grid,.cmd-grid{grid-template-columns:1fr}
+  .install-steps{grid-template-columns:1fr}
+  .navlinks a:not(.btn){display:none}
+  section{padding:64px 0}
+}
+@media(max-width:560px){.feat-grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){
+  .rv{opacity:1;transform:none;transition:none}
+  .foil::after{animation:none}
+  html{scroll-behavior:auto}
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="brand" href="#top">
+      <svg width="26" height="26" viewBox="0 0 26 26" fill="none"><rect x="1" y="1" width="24" height="24" rx="6" fill="#121218" stroke="#ff3b5c" stroke-width="1.5"/><path d="M8 16.5c0-3 2.2-5 5-5s5 2 5 5" stroke="#ff3b5c" stroke-width="1.8" stroke-linecap="round"/><circle cx="10" cy="9.5" r="1.4" fill="#ff8a3d"/><circle cx="16" cy="9.5" r="1.4" fill="#ff8a3d"/></svg>
+      Ninja Looter Report
+    </a>
+    <div class="navlinks">
+      <a href="#features">Features</a>
+      <a href="#rules">Rules</a>
+      <a href="#commands">Commands</a>
+      <a href="#install">Install</a>
+      <a class="btn btn-primary nav-cta" href="https://www.curseforge.com/wow/addons/ninja-loot" target="_blank" rel="noopener">Download on CurseForge</a>
+    </div>
+  </div>
+</nav>
+
+<header id="top">
+  <div class="wrap hero-grid">
+    <div class="hero rv on">
+      <h1>Someone in your group just <span class="red">need-rolled</span> cloth on a warrior.</h1>
+      <p>Ninja Looter Report watches your group's loot rolls, flags Need on gear nobody can use, keeps a running ninja tally — and lets you announce it with one button.</p>
+      <div class="hero-ctas">
+        <a class="btn btn-primary" href="https://www.curseforge.com/wow/addons/ninja-loot" target="_blank" rel="noopener">
+          <svg width="15" height="15" viewBox="0 0 15 15" fill="none"><path d="M7.5 1v9m0 0L4 6.5M7.5 10l3.5-3.5M2 13h11" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Download v0.2.0
+        </a>
+        <a class="btn btn-ghost" href="#rules">See the rules</a>
+      </div>
+      <div class="hero-meta">v<b>0.2.0</b> · <b>820</b> downloads · Classic era · by <b>Luffy</b></div>
+    </div>
+
+    <div class="rv on">
+      <div class="card foil">
+        <div class="card-top">
+          <span class="card-brand">NINJA LOOTER REPORT</span>
+          <span class="card-nav">‹ 3 / 7 ›</span>
+        </div>
+        <div class="art">
+          <div class="portrait">🧙</div>
+          <div class="itemicon">
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M9 1l2.2 4.6L16 6.3l-3.5 3.4.8 5L9 12.3l-4.3 2.4.8-5L2 6.3l4.8-.7L9 1z" fill="#ff8000"/></svg>
+          </div>
+          <svg class="ninja" viewBox="0 0 96 130" fill="none">
+            <ellipse cx="48" cy="126" rx="30" ry="4" fill="rgba(255,128,0,.25)"/>
+            <path d="M30 122c-2-30 2-52 18-52s20 22 18 52z" fill="#7a2f2f"/>
+            <circle cx="48" cy="52" r="16" fill="#d9a066"/>
+            <path d="M32 50c0-12 7-18 16-18s16 6 16 18c0 3-1 5-1 5H33s-1-2-1-5z" fill="#4a2c1a"/>
+            <rect x="26" y="70" width="14" height="10" rx="4" fill="#8f8f9f"/>
+            <rect x="56" y="70" width="14" height="10" rx="4" fill="#8f8f9f"/>
+          </svg>
+        </div>
+        <div class="card-body">
+          <div class="ninjaname">Dotsworth</div>
+          <div class="tierpill">
+            <svg width="10" height="10" viewBox="0 0 10 10"><path d="M5 0l1.4 3L9 3.6 6.6 5.9 7.2 9 5 7.4 2.8 9l.6-3.1L1 3.6 3.6 3 5 0z" fill="#ff8000"/></svg>
+            LEGENDARY
+          </div>
+          <div class="carditem">Ashbringer Replica</div>
+          <div class="cardsub">Two-Hand · Swords · iLvl 88</div>
+          <div class="alert">ROLLED NEED · WARLOCKS CAN'T USE TWO-HAND SWORDS</div>
+          <div class="tally">NINJA ×7 · LV 60 · Naxxramas · Dec 3</div>
+        </div>
+        <div class="card-btns">
+          <div class="card-btn solid">Announce</div>
+          <div class="card-btn line">Whisper Dotsworth</div>
+        </div>
+      </div>
+      <div class="rollline">
+        <b>Dotsworth</b> rolls <span class="need">Need (85)</span> on Ashbringer Replica — <span class="flag">⚑ NINJA</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="rarity-strip"></div>
+
+<section id="features">
+  <div class="wrap">
+    <span class="kicker rv">What it does</span>
+    <h2 class="rv">The tally keeps itself.</h2>
+    <p class="lede rv">Reads finished group rolls straight from the loot history, decides in a heartbeat whether the Need was legitimate, and files the ninja under their name — permanently.</p>
+
+    <div class="feat-grid">
+      <div class="feat rv">
+        <div class="ic"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M10 2l7 3v5c0 4.5-3 7.5-7 8-4-.5-7-3.5-7-8V5l7-3z" stroke="#ff3b5c" stroke-width="1.6" stroke-linejoin="round"/><path d="M7 10l2 2 4-4" stroke="#ff3b5c" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <h3>Ninja detection</h3>
+        <p>Need on body armor your class can't wear, weapons your class can't equip, shields misfits, crafting materials — flagged instantly with the reason.</p>
+      </div>
+      <div class="feat u rv">
+        <div class="ic"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M4 17V9m6 8V3m6 14v-6" stroke="#1eff00" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+        <h3>Persistent tally</h3>
+        <p><code style="font-family:var(--mono);color:var(--uncommon);font-size:13px">/nlr ninjas</code> lists everyone you've ever caught, most-flagged first. It survives relogs, instances, and character changes.</p>
+      </div>
+      <div class="feat r rv">
+        <div class="ic"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><rect x="2" y="4" width="16" height="12" rx="2" stroke="#0070dd" stroke-width="1.6"/><path d="M6 9h8M6 12h5" stroke="#0070dd" stroke-width="1.6" stroke-linecap="round"/></svg></div>
+        <h3>Announce with one click</h3>
+        <p>The pop-up card posts to group chat and bubbles it over your character's head with a customizable line. Or auto-announce — your call.</p>
+      </div>
+      <div class="feat e rv">
+        <div class="ic"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M3 10a7 7 0 0114 0v4a2 2 0 01-2 2h-2v-6h4M3 10v4a2 2 0 002 2h2v-6H3" stroke="#a335ee" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <h3>Whisper first</h3>
+        <p>Prefer the polite route? One button sends a configurable whisper asking them to pass it to someone who can use it.</p>
+      </div>
+      <div class="feat l rv">
+        <div class="ic"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M10 1l2.4 5 5.6.8-4 3.9.9 5.5L10 13.6 5.1 16.2 6 10.7 2 6.8 7.6 6 10 1z" stroke="#ff8000" stroke-width="1.5" stroke-linejoin="round"/></svg></div>
+        <h3>Trading-card pop-up</h3>
+        <p>Every catch is a card: the ninja's portrait as hero art, rarity-framed loot, animated foil sheen. Shame, but make it collectible.</p>
+      </div>
+      <div class="feat rv">
+        <div class="ic"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="7.5" stroke="#ff3b5c" stroke-width="1.6"/><path d="M10 6v4l3 2" stroke="#ff3b5c" stroke-width="1.6" stroke-linecap="round"/></svg></div>
+        <h3>Zero config required</h3>
+        <p>Sensible defaults out of the box. Scope it to parties, instances, or everywhere. Turn individual rules on and off later if you want.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="rarity-strip"></div>
+
+<section id="rules">
+  <div class="wrap">
+    <span class="kicker rv">Detection rules</span>
+    <h2 class="rv">What counts as a ninja.</h2>
+    <p class="lede rv">Every rule is a toggle. The defaults are tuned so legitimate Needs never get flagged.</p>
+
+    <div class="rules-grid">
+      <div class="rule-card rv">
+        <h3>Rules &amp; defaults</h3>
+        <div class="rule"><span class="dot"></span><div><b>Armor misfit</b><span>Need on body armor that isn't your armor type — e.g. cloth on a warrior. <code>ruleArmor</code></span></div></div>
+        <div class="rule"><span class="dot"></span><div><b>Weapon misfit</b><span>Need on a weapon or shield your class can't equip. Druids get an exception for caster cloth with +healing / spell damage. <code>ruleWeapon</code></span></div></div>
+        <div class="rule"><span class="dot"></span><div><b>Crafting materials</b><span>Need on gems, reagents, or trade goods. <code>ruleMaterials</code></span></div></div>
+        <div class="rule"><span class="dot off"></span><div><b>Greens</b><span>Need on any uncommon item — off by default, since needing usable greens is normal. <code>ruleGreens</code></span></div></div>
+      </div>
+
+      <div class="term rv">
+        <div class="term-bar"><i></i><i></i><i></i></div>
+        <div class="term-body">
+          <div><span class="p">›</span> <span class="cmd">/nlr check item:19019</span></div>
+          <div><span class="nin">NINJA</span> — two-hand swords on a warlock</div>
+          <div style="height:10px"></div>
+          <div><span class="p">›</span> <span class="cmd">/nlr check item:1707 &quot;WARRIOR&quot;</span></div>
+          <div><span class="ok">fine</span> — leather chest, warrior can wear it</div>
+          <div style="height:10px"></div>
+          <div><span class="p">›</span> <span class="cmd">/nlr ninjas</span></div>
+          <div>Dotsworth ×7 — last: Ashbringer Replica (Naxxramas)</div>
+          <div>Grimtap ×2 — last: Star Ruby (MC)</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="rarity-strip"></div>
+
+<section id="commands">
+  <div class="wrap">
+    <span class="kicker rv">Slash commands</span>
+    <h2 class="rv">/nlr for everything.</h2>
+    <p class="lede rv">One prefix, every control. <code style="font-family:var(--mono);color:var(--accent-hi)">/nlr help</code> lists them in game.</p>
+
+    <div class="cmd-grid rv">
+      <div class="cmdrow"><code>/nlr ninjas</code><span>list the ninja tally, most flagged first</span></div>
+      <div class="cmdrow"><code>/nlr reset</code><span>clear the tally and report history</span></div>
+      <div class="cmdrow"><code>/nlr announce</code><span>toggle auto-announcing</span></div>
+      <div class="cmdrow"><code>/nlr addline &lt;text&gt;</code><span>add an announce line ({name} {item} {reason} {count})</span></div>
+      <div class="cmdrow"><code>/nlr lines</code><span>list your announce lines</span></div>
+      <div class="cmdrow"><code>/nlr testline</code><span>preview a random line in your chat only</span></div>
+      <div class="cmdrow"><code>/nlr whisperline &lt;text&gt;</code><span>set the whisper template</span></div>
+      <div class="cmdrow"><code>/nlr check &lt;link&gt;</code><span>test the ninja rules on an item</span></div>
+      <div class="cmdrow"><code>/nlr popup</code><span>toggle the card popping up</span></div>
+      <div class="cmdrow"><code>/nlr window</code><span>show the ninja window again</span></div>
+      <div class="cmdrow"><code>/nlr cam &lt;d&gt; &lt;h&gt;</code><span>tune the card's 3D model framing</span></div>
+      <div class="cmdrow"><code>/nlr config</code><span>open the settings panel</span></div>
+    </div>
+  </div>
+</section>
+
+<div class="rarity-strip"></div>
+
+<section id="install">
+  <div class="wrap">
+    <span class="kicker rv">Install</span>
+    <h2 class="rv">Three folders and you're done.</h2>
+    <p class="lede rv">No libraries, no dependencies. Drop it in and the first roll it sees is the first name on the list.</p>
+
+    <div class="install-steps">
+      <div class="step rv"><span class="num">01</span><h3>Download</h3><p>Grab the latest zip from CurseForge, or the release files below.</p></div>
+      <div class="step rv"><span class="num">02</span><h3>Unzip</h3><p>Place the <code>NinjaLooterReport</code> folder into <code>Interface/AddOns</code> inside your World of Warcraft directory.</p></div>
+      <div class="step rv"><span class="num">03</span><h3>/reload</h3><p>At the character screen or in game, type <code>/reload</code> — you'll see the loaded line in chat.</p></div>
+    </div>
+
+    <div class="compat rv">
+      <span>Interface <b>50504</b> · Classic</span>
+      <span>Interface <b>20506</b> · Classic Era</span>
+      <span>Interface <b>16001</b> · Forever</span>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p><b style="color:var(--text)">Ninja Looter Report</b> — an addon by <a href="https://www.curseforge.com/members/cubagamer/projects" target="_blank" rel="noopener">Luffy</a> for World of Warcraft.</p>
+    <p>Available on <a href="https://www.curseforge.com/wow/addons/ninja-loot" target="_blank" rel="noopener">CurseForge</a> · Not affiliated with Blizzard Entertainment.</p>
+  </div>
+</footer>
+
+<script>
+// scroll reveal
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('on');io.unobserve(e.target)}}),{threshold:.12});
+document.querySelectorAll('.rv').forEach(el=>io.observe(el));
+</script>
+</body>
+</html>
