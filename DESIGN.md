@@ -34,9 +34,13 @@
 ## Signature elements
 
 - **The card:** every feature is framed like a trading card — rarity-tinted border + soft glow, mirroring the in-game popup.
-- **Foil sheen:** animated diagonal gradient band sweeping across hero elements (rarity-tiered intensity, like the addon's foil).
+- **Foil sheen:** one-shot diagonal band sweep when a card appears (rarity-tiered: 1–3 bands), then the holo foil below.
 - **Need/Greed roll mock:** a live-looking group-loot roll line with the NINJA flag.
 - **Rarity strip:** the six WoW rarity colors as a thin band — used as section dividers.
+- **The v0.3 card (`.nc`, `assets/nlr-cards.js`):** a faithful port of the in-game card — no title bar; dark × pill top-right of the art; Announce/Whisper inside the card; class ring top-left; small item icon bottom-right when a model/portrait shows. Card text is Archivo (the addon uses Arial Narrow). Don't restyle it into a site component; change it only to track `Popup.lua`.
+- **Holo foil:** real addon textures (`assets/tex/holo-*.webp`) and the 18-pattern library ported verbatim from `Popup.lua` (`assets/holo-patterns.js`, regenerate from the release tag). Layers ADD-blend (`mix-blend-mode: plus-lighter`, `screen` fallback via `--add`), slide with the cursor, a small glare tracks it, the art parallaxes ±6 px. One intro sweep per new card, never looping. Rarity sets tint + strength. Replaces the old looping CSS sheen.
+- **The hand:** 5 cards on an arc (±12°/±24°, pivot 760 px below), centre card upright with a 5 px #040405 outline, sides dimmed (0.80/0.68), hover lifts 14 px, click glides to centre. Under 720 px: 3 cards, centre ≈80% of the stage, sides bleed off the edges (stage clips; never horizontal scroll).
+- **Motion rules:** `prefers-reduced-motion` = no intro sweep, no cursor-following foil/parallax, no tweens (instant re-layout), no reveal animation. Heavy sections (hand, swatches) build lazily via IntersectionObserver.
 
 ## Do NOT
 

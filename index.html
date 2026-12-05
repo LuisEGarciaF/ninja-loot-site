@@ -4,10 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Ninja Looter Report — Know your ninjas</title>
-<meta name="description" content="Flags groupmates who roll Need on loot their class can't use, keeps a ninja tally, and shames them in chat. A WoW Classic-era addon by Luffy.">
+<meta name="description" content="Flags groupmates who roll Need on loot their class can't use, keeps a ninja tally, and deals every ninja a holographic trading card. A WoW Classic-era addon by Luffy.">
+<meta name="theme-color" content="#0d0d12">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Crect x='1' y='1' width='24' height='24' rx='6' fill='%23121218' stroke='%23ff3b5c' stroke-width='1.5'/%3E%3Cpath d='M8 16.5c0-3 2.2-5 5-5s5 2 5 5' stroke='%23ff3b5c' stroke-width='1.8' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='10' cy='9.5' r='1.4' fill='%23ff8a3d'/%3E%3Ccircle cx='16' cy='9.5' r='1.4' fill='%23ff8a3d'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="preload" href="assets/tex/holo-cosmos.webp" as="image" type="image/webp">
 <style>
 :root{
   --canvas:#0d0d12; --surface:#121218; --surface2:#1b1b23; --border:#2b2b33;
@@ -15,19 +18,25 @@
   --accent:#ff3b5c; --accent-hot:#ff8a3d; --accent-hi:#ff5c78;
   --common:#9d9d9d; --uncommon:#1eff00; --rare:#0070dd; --epic:#a335ee; --legendary:#ff8000; --artifact:#e6cc80;
   --ui:'Archivo',system-ui,sans-serif; --mono:'JetBrains Mono',ui-monospace,monospace;
+  --add:plus-lighter;
 }
+@supports not (mix-blend-mode:plus-lighter){:root{--add:screen}}
 *{margin:0;padding:0;box-sizing:border-box}
 html{scroll-behavior:smooth}
 body{background:var(--canvas);color:var(--text);font-family:var(--ui);font-size:16px;line-height:1.6;overflow-x:hidden}
 ::selection{background:var(--accent);color:#fff}
+:focus-visible{outline:2px solid var(--accent-hi);outline-offset:3px}
+button{font:inherit;color:inherit}
 
 /* ---------- shared ---------- */
 .wrap{max-width:1120px;margin:0 auto;padding:0 24px}
 section{padding:96px 0;position:relative}
 h2{font-size:clamp(28px,4vw,40px);font-weight:800;letter-spacing:-.02em;margin-bottom:12px}
 .kicker{font-family:var(--mono);font-size:12px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--accent);margin-bottom:14px;display:block}
-.lede{color:var(--muted);max-width:640px;margin-bottom:48px}
+.lede{color:var(--muted);max-width:660px;margin-bottom:48px}
+.lede code,.inline-code{font-family:var(--mono);font-size:.86em;color:var(--accent-hi)}
 .rarity-strip{height:2px;background:linear-gradient(90deg,var(--common) 0 16%,var(--uncommon) 16% 33%,var(--rare) 33% 50%,var(--epic) 50% 66%,var(--legendary) 66% 83%,var(--artifact) 83% 100%);opacity:.55}
+.new-tag{font-family:var(--mono);font-size:9.5px;font-weight:600;letter-spacing:.14em;color:var(--accent);border:1px solid rgba(255,59,92,.45);border-radius:999px;padding:1px 7px;margin-left:8px;vertical-align:2px}
 
 /* reveal animation */
 .rv{opacity:0;transform:translateY(26px);transition:opacity .7s ease,transform .7s cubic-bezier(.16,1,.3,1)}
@@ -36,14 +45,14 @@ h2{font-size:clamp(28px,4vw,40px);font-weight:800;letter-spacing:-.02em;margin-b
 /* ---------- nav ---------- */
 nav{position:fixed;top:0;left:0;right:0;z-index:50;background:rgba(13,13,18,.82);backdrop-filter:blur(12px);border-bottom:1px solid var(--border)}
 nav .wrap{display:flex;align-items:center;justify-content:space-between;height:60px}
-.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:17px;letter-spacing:-.01em;text-decoration:none;color:var(--text)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:17px;letter-spacing:-.01em;text-decoration:none;color:var(--text);white-space:nowrap}
 .brand svg{flex:none}
-.navlinks{display:flex;gap:26px;align-items:center}
+.navlinks{display:flex;gap:24px;align-items:center}
 .navlinks a{color:var(--muted);text-decoration:none;font-size:14px;font-weight:600;transition:color .2s}
 .navlinks a:hover{color:var(--text)}
 .navlinks a.btn{color:#fff}
 .navlinks a.btn:hover{color:#fff}
-.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 20px;border-radius:10px;font-family:var(--ui);font-weight:700;font-size:14px;text-decoration:none;cursor:pointer;border:0;transition:transform .15s ease,box-shadow .2s ease,background .2s}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 20px;border-radius:10px;font-family:var(--ui);font-weight:700;font-size:14px;text-decoration:none;cursor:pointer;border:0;transition:transform .15s ease,box-shadow .2s ease,background .2s,border-color .2s}
 .btn-primary{background:var(--accent);color:#fff;box-shadow:0 0 0 rgba(255,59,92,0)}
 .btn-primary:hover{background:var(--accent-hi);transform:translateY(-2px);box-shadow:0 8px 28px rgba(255,59,92,.35)}
 .btn-ghost{background:transparent;color:var(--text);border:1px solid var(--border)}
@@ -51,7 +60,7 @@ nav .wrap{display:flex;align-items:center;justify-content:space-between;height:6
 .nav-cta{padding:8px 16px;font-size:13px}
 
 /* ---------- hero ---------- */
-header{position:relative;padding:150px 0 90px;overflow:hidden}
+header{position:relative;padding:140px 0 90px;overflow:hidden}
 header::before{content:"";position:absolute;inset:-40% -20% auto;height:120%;background:
   radial-gradient(560px 340px at 78% 18%,rgba(255,138,61,.14),transparent 65%),
   radial-gradient(640px 420px at 20% 8%,rgba(255,59,92,.10),transparent 65%);
@@ -63,42 +72,113 @@ header::before{content:"";position:absolute;inset:-40% -20% auto;height:120%;bac
 .hero-ctas{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:26px}
 .hero-meta{font-family:var(--mono);font-size:12px;color:var(--muted);letter-spacing:.04em}
 .hero-meta b{color:var(--text);font-weight:600}
-
-/* foil sweep on card */
-@keyframes foil{0%{transform:translateX(-160%) skewX(-18deg)}100%{transform:translateX(260%) skewX(-18deg)}}
-.foil{position:relative;overflow:hidden}
-.foil::after{content:"";position:absolute;top:-20%;bottom:-20%;width:34%;left:0;
-  background:linear-gradient(90deg,transparent,rgba(255,255,255,.09),transparent);
-  animation:foil 5.5s ease-in-out infinite}
-
-/* ---------- the ninja card (hero visual) ---------- */
-.card{background:var(--surface);border:1px solid rgba(255,128,0,.5);border-radius:16px;padding:18px;width:min(360px,100%);margin:0 auto;position:relative;box-shadow:0 24px 70px rgba(0,0,0,.55),0 0 46px rgba(255,128,0,.10)}
-.card-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
-.card-brand{font-family:var(--mono);font-size:10px;font-weight:600;letter-spacing:.16em;color:var(--accent)}
-.card-nav{font-family:var(--mono);font-size:11px;color:var(--muted)}
-.art{border:1px solid rgba(255,128,0,.55);border-radius:12px;height:170px;position:relative;display:flex;align-items:flex-end;justify-content:center;overflow:hidden;
-  background:linear-gradient(100deg,rgba(120,60,30,.35),rgba(20,30,70,.35)),var(--surface2)}
-.art::before{content:"";position:absolute;bottom:14px;left:50%;transform:translateX(-50%);width:150px;height:26px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,128,0,.4),transparent)}
-.ninja{width:96px;height:130px;position:relative;z-index:1}
-.portrait{position:absolute;top:10px;left:10px;width:38px;height:38px;border-radius:50%;border:2px solid var(--epic);background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:16px;z-index:2}
-.itemicon{position:absolute;top:10px;right:10px;width:38px;height:38px;border-radius:8px;border:1px solid var(--legendary);background:var(--surface2);display:flex;align-items:center;justify-content:center;box-shadow:0 0 14px rgba(255,128,0,.45);z-index:2}
-.card-body{text-align:center;padding:14px 6px 4px}
-.ninjaname{font-size:20px;font-weight:800;color:#a9a9f5;letter-spacing:-.01em}
-.tierpill{display:inline-flex;align-items:center;gap:6px;margin:8px 0 6px;padding:4px 12px;border-radius:999px;font-family:var(--mono);font-size:10px;font-weight:600;letter-spacing:.14em;color:var(--legendary);border:1px solid rgba(255,128,0,.55);background:rgba(255,128,0,.12)}
-.carditem{color:var(--legendary);font-weight:700;font-size:15px}
-.cardsub{color:var(--muted);font-size:12px;margin-top:2px}
-.alert{margin:10px 0 6px;font-family:var(--mono);font-size:10.5px;font-weight:600;letter-spacing:.06em;color:var(--accent)}
-.tally{color:var(--muted);font-size:12px;font-family:var(--mono)}
-.card-btns{display:flex;gap:10px;margin-top:14px}
-.card-btn{flex:1;padding:9px 0;border-radius:10px;font-weight:700;font-size:13px;text-align:center}
-.card-btn.solid{background:var(--accent);color:#fff}
-.card-btn.line{border:1px solid var(--border);color:var(--text)}
+.hero-card{display:flex;flex-direction:column;align-items:center}
+.hero-hint{font-family:var(--mono);font-size:11px;color:var(--muted);margin-top:12px;text-align:center;min-height:17px}
 
 /* roll line under card */
-.rollline{margin:18px auto 0;width:min(360px,100%);background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:10px 14px;font-family:var(--mono);font-size:11.5px;color:var(--muted)}
-.rollline b{color:#a9a9f5;font-weight:600}
+.rollline{margin:14px auto 0;width:min(344px,100%);background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:10px 14px;font-family:var(--mono);font-size:11.5px;color:var(--muted)}
+.rollline b{color:#9482c9;font-weight:600}
 .rollline .need{color:var(--accent);font-weight:600}
-.rollline .flag{color:var(--legendary)}
+.rollline .flag{color:var(--legendary);white-space:nowrap}
+.rollline .flag svg{vertical-align:-1px}
+
+/* ---------- the card (Popup.lua v0.3.0: the card is the window) ---------- */
+.nc{width:min(344px,100%);position:relative;transition:opacity .18s;font-family:var(--ui)}
+.nc-outline{width:344px}
+.nc-card{position:relative;background:#1b1b23;border:1px solid;border-radius:12px;overflow:hidden;padding:4px 4px 6px;isolation:isolate;touch-action:pan-y;
+  box-shadow:0 24px 70px rgba(0,0,0,.55)}
+.hero-card .nc-card{box-shadow:0 24px 70px rgba(0,0,0,.55),0 0 46px rgba(255,128,0,.12)}
+.nc-outline .nc-card{box-shadow:0 0 0 5px #040405,0 18px 50px rgba(0,0,0,.5)}
+.nc-art{position:relative;height:250px;border-radius:9px;overflow:hidden}
+.nc-stage{position:absolute;inset:0;will-change:transform}
+.nc-iconglow{position:absolute;width:170px;height:170px;left:50%;top:50%;margin:-85px 0 0 -85px;transform:translateY(-4px);border-radius:50%;filter:blur(4px)}
+.nc-iconframe{position:absolute;width:96px;height:96px;left:50%;top:50%;margin:-48px 0 0 -48px;transform:translateY(-4px);border:1px solid;border-radius:8px;background:#000;padding:2px}
+.nc-iconframe img{width:100%;height:100%;display:block;border-radius:6px;object-fit:cover}
+.nc-hasmodel .nc-iconglow{width:86px;height:86px;left:auto;top:auto;right:-8px;bottom:-8px;margin:0;transform:none}
+.nc-hasmodel .nc-iconframe{width:54px;height:54px;left:auto;top:auto;right:8px;bottom:8px;margin:0;transform:none}
+.nc-hport{position:absolute;width:136px;height:136px;left:50%;top:50%;margin:-68px 0 0 -68px;transform:translateY(-8px);border-radius:50%}
+.nc-hport img{position:absolute;left:4px;top:4px;width:128px;height:128px;border-radius:50%;display:block}
+.nc-floor{position:absolute;width:220px;height:44px;left:50%;margin-left:-110px;bottom:10px;border-radius:50%;filter:blur(6px)}
+.nc-model{position:absolute;left:50%;bottom:18px;width:124px;margin-left:-62px;filter:drop-shadow(0 6px 10px rgba(0,0,0,.5))}
+.nc-ribbon{position:absolute;left:1px;right:1px;bottom:1px;height:46px;border-radius:0 0 8px 8px;background:linear-gradient(0deg,rgba(10,10,15,.85),rgba(10,10,15,0));pointer-events:none}
+.nc-portrait{position:absolute;left:6px;top:6px;width:42px;height:42px;border-radius:50%;padding:2px;z-index:3}
+.nc-portrait img{width:38px;height:38px;border-radius:50%;display:block}
+.nc-pill{position:absolute;top:6px;right:6px;height:26px;display:flex;align-items:center;padding:0 2px;background:rgba(8,8,13,.72);border:1px solid;border-radius:13px;z-index:20}
+.nc-x{width:22px;height:22px;border-radius:11px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#ccccdb;background:transparent;border:0}
+.nc-x:hover{background:rgba(255,59,92,.85);color:#fff}
+.nc-desc{position:relative;margin:8px 2px 0;background:rgba(0,0,0,.35);border:1px solid;border-radius:8px;padding:12px 10px 10px}
+.nc-name{font-size:21px;font-weight:700;text-align:center;line-height:24px;letter-spacing:-.01em}
+.nc-badge{display:flex;width:max-content;margin:6px auto 0;height:20px;align-items:center;gap:4px;padding:0 10px 0 5px;border-radius:10px;border:1px solid;font-size:10.5px;font-weight:700;letter-spacing:.06em}
+.nc-gem{width:10px;height:10px;transform:rotate(45deg);border-radius:2px;margin:0 3px 0 2px}
+.nc-iname{font-size:15px;font-weight:600;text-align:center;margin-top:8px}
+.nc-isub,.nc-reason,.nc-stats{font-size:11px;text-align:center;margin-top:4px;color:var(--muted);white-space:pre-wrap}
+.nc-reason{color:var(--accent-hot);font-weight:600;font-size:10.5px;text-wrap:balance}
+.nc-stats{margin-top:6px}
+.nc-divider,.nc-actdiv{height:1px}
+.nc-divider{margin:10px 10px 0}
+.nc-dlabel{font-size:10px;color:var(--muted);margin:8px 0 8px 10px;letter-spacing:.06em}
+.nc-row{display:flex;justify-content:space-between;font-size:12px;line-height:15px;margin:0 10px 3px;gap:8px}
+.nc-row span:first-child{flex:1}
+.nc-actdiv{margin:6px 0 0}
+.nc-btns{display:flex;gap:8px;margin-top:8px;position:relative;z-index:20}
+.nc-btn{flex:1;min-width:0;height:28px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;border:1px solid #4d4d61;cursor:pointer;background:transparent;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 6px}
+.nc-btn:hover{background:#29293399;border-color:#6b6b80}
+.nc-primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.nc-primary:hover{background:var(--accent-hi);border-color:var(--accent-hi)}
+.nc-btn.nc-done,.nc-btn.nc-done:hover{background:#33333d;border-color:#33333d;color:var(--muted);cursor:default}
+/* foil: ADD blend all the way down (ADD ~= plus-lighter) */
+.nc-foil{position:absolute;inset:-1px;pointer-events:none;z-index:10;mix-blend-mode:var(--add)}
+.nc-band{position:absolute;top:0;bottom:0;mix-blend-mode:var(--add)}
+.nc-wash{position:absolute;inset:0;border-radius:12px;mix-blend-mode:var(--add);opacity:0}
+.nc-holo{position:absolute;inset:0;opacity:0;mix-blend-mode:var(--add)}
+.nc-zone,.sw-holo .nc-zone{position:absolute;overflow:hidden;mix-blend-mode:var(--add)}
+.nc-tex{position:absolute}
+
+/* ---------- the hand ---------- */
+.hand-stage{position:relative;overflow:hidden;border:1px solid var(--border);border-radius:16px;margin-top:8px;
+  background:radial-gradient(ellipse at 50% 42%,#262633 0%,#17171f 55%,#101016 100%);min-height:300px;transition:opacity .2s}
+@media (max-width:719px){.hand-stage{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14%,#000 86%,transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 14%,#000 86%,transparent 100%)}}
+.hand-stage.nh-closed{opacity:.35;cursor:pointer}
+.nh-hand{position:absolute;top:22px;transform-origin:0 0}
+.nh-centre{position:absolute;z-index:100}
+.nh-fan{position:absolute;width:316px;height:440px;transform-origin:50% 50%;pointer-events:none;font-family:var(--ui)}
+.nh-tex,.nh-icon,.nh-glow,.nh-text{position:absolute}
+.nh-icon{border-radius:6px}
+.nh-disc{position:absolute;border-radius:50%}
+.nh-disc.nh-sq{border-radius:8px}
+.nh-port{position:absolute;border-radius:50%}
+.nh-glow{border-radius:50%;mix-blend-mode:var(--add)}
+.nh-foil{position:absolute;inset:0;mix-blend-mode:var(--add)}
+.nh-text{text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.nh-text.nh-wrap{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.nh-hit{position:absolute;cursor:pointer;background:transparent;border:0;border-radius:14px}
+.nh-hit:focus-visible{outline:2px solid var(--accent-hi);outline-offset:-6px}
+.hand-bar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-top:16px}
+.hand-chat{font-family:var(--mono);font-size:12px;color:#aaaaff;min-height:18px;flex:1;min-width:240px}
+.hand-note{color:var(--muted);font-size:14px;max-width:760px;margin:-8px 0 30px}
+.hand-note b{color:var(--text)}
+.hand-points{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-bottom:34px}
+.point{border-left:2px solid var(--accent);padding:2px 0 2px 16px}
+.point b{display:block;font-size:15px;margin-bottom:4px}
+.point span{color:var(--muted);font-size:14px}
+.point code{font-family:var(--mono);font-size:12.5px;color:var(--accent-hi)}
+
+/* ---------- foil swatches ---------- */
+.foil-grid{display:grid;grid-template-columns:.9fr 1.1fr;gap:48px;align-items:start}
+.foil-facts{display:flex;flex-direction:column;gap:18px}
+.tier-chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.tier-chips button{font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:.1em;border:1px solid var(--border);background:var(--surface);border-radius:999px;padding:5px 12px;cursor:pointer;color:var(--muted);transition:border-color .2s,color .2s}
+.tier-chips button[aria-pressed="true"]{border-color:currentColor;background:var(--surface2)}
+.tier-chips [data-tier=common]{color:var(--common)} .tier-chips [data-tier=uncommon]{color:var(--uncommon)} .tier-chips [data-tier=rare]{color:var(--rare)}
+.tier-chips [data-tier=epic]{color:var(--epic)} .tier-chips [data-tier=legendary]{color:var(--legendary)}
+.tier-chips button[aria-pressed="false"]{color:var(--muted)}
+.sw-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
+.sw-face{position:relative;aspect-ratio:3/4;border-radius:9px;border:1px solid var(--border);overflow:hidden;isolation:isolate;touch-action:pan-y;
+  background:radial-gradient(circle at 50% 38%,#24242e,#121218 75%)}
+.sw-wash{position:absolute;inset:0}
+.sw-holo{position:absolute;inset:0;mix-blend-mode:var(--add)}
+.sw-label{font-size:11px;color:var(--muted);margin-top:6px;line-height:1.3;min-height:2.6em}
+.sw-label span{font-family:var(--mono);font-size:10px;color:var(--accent);margin-right:5px}
 
 /* ---------- features ---------- */
 .feat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
@@ -107,12 +187,9 @@ header::before{content:"";position:absolute;inset:-40% -20% auto;height:120%;bac
 .feat .ic{width:42px;height:42px;border-radius:10px;background:rgba(255,59,92,.10);border:1px solid rgba(255,59,92,.3);display:flex;align-items:center;justify-content:center;margin-bottom:18px}
 .feat h3{font-size:17px;font-weight:700;margin-bottom:8px;letter-spacing:-.01em}
 .feat p{color:var(--muted);font-size:14px}
-
-/* rarity card variants */
-.feat.u{border-top:2px solid var(--uncommon)} .feat.u:hover{border-color:var(--uncommon)}
-.feat.r{border-top:2px solid var(--rare)} .feat.r:hover{border-color:var(--rare)}
-.feat.e{border-top:2px solid var(--epic)} .feat.e:hover{border-color:var(--epic)}
+.feat p code{font-family:var(--mono);font-size:12.5px;color:var(--accent-hi)}
 .feat.l{border-top:2px solid var(--legendary)} .feat.l:hover{border-color:var(--legendary)}
+.feat.l .ic{background:rgba(255,128,0,.10);border-color:rgba(255,128,0,.35)}
 
 /* ---------- rules section ---------- */
 .rules-grid{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:start}
@@ -124,24 +201,31 @@ header::before{content:"";position:absolute;inset:-40% -20% auto;height:120%;bac
 .rule .dot.off{background:var(--muted);opacity:.5}
 .rule b{display:block;font-weight:700}
 .rule span{color:var(--muted);font-size:13px}
-.rule code{font-family:var(--mono);font-size:12px;color:var(--legendary)}
+.rule code{font-family:var(--mono);font-size:12px;color:var(--accent-hot)}
 
 /* check mock terminal */
-.term{background:#0a0a0e;border:1px solid var(--border);border-radius:14px;overflow:hidden}
+.term{background:#0a0a0e;border:1px solid var(--border);border-radius:14px;overflow:hidden;min-width:0}
 .term-bar{display:flex;gap:6px;padding:10px 14px;border-bottom:1px solid var(--border);background:var(--surface)}
 .term-bar i{width:10px;height:10px;border-radius:50%;background:var(--border)}
-.term-body{padding:18px;font-family:var(--mono);font-size:12.5px;line-height:1.9;color:var(--muted)}
+.term-body{padding:18px;font-family:var(--mono);font-size:12.5px;line-height:1.9;color:var(--muted);overflow-wrap:anywhere}
 .term-body .cmd{color:var(--text)}
-.term-body .ok{color:var(--uncommon)}
-.term-body .nin{color:var(--accent);font-weight:600}
+.term-body .pre{color:#ff5555}
+.term-body .ok{color:#33ff33}
+.term-body .nin{color:#ff5555;font-weight:600}
+.term-body .lk{color:var(--legendary)}
+.term-body .lk.r{color:var(--rare)}
+.term-body .wl{color:#9482c9}
 .term-body .p{color:#5a5a70}
 
 /* ---------- commands ---------- */
-.cmd-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 22px}
-.cmdrow{display:flex;gap:14px;align-items:baseline;padding:9px 12px;border-radius:8px;transition:background .15s}
+.cmd-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 22px}
+.cmdrow{padding:10px 12px;border-radius:8px;transition:background .15s;min-width:0}
 .cmdrow:hover{background:var(--surface2)}
-.cmdrow code{font-family:var(--mono);font-size:13px;color:var(--accent-hi);white-space:nowrap;min-width:150px}
-.cmdrow span{color:var(--muted);font-size:13.5px}
+.cmdrow code{display:block;font-family:var(--mono);font-size:13px;color:var(--accent-hi);overflow-wrap:anywhere}
+.cmdrow code i{font-style:normal;color:var(--muted)}
+.cmdrow span{display:block;color:var(--muted);font-size:13.5px;margin-top:2px}
+.cmdrow code .new-tag{display:inline-block;margin-top:0;color:var(--accent);font-size:9.5px}
+.cmd-note{color:var(--muted);font-size:13px;margin-top:22px}
 
 /* ---------- install ---------- */
 .install-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-bottom:40px}
@@ -149,7 +233,7 @@ header::before{content:"";position:absolute;inset:-40% -20% auto;height:120%;bac
 .step .num{font-family:var(--mono);font-size:12px;font-weight:600;color:var(--accent);letter-spacing:.14em;margin-bottom:12px;display:block}
 .step h3{font-size:16px;font-weight:700;margin-bottom:8px}
 .step p{color:var(--muted);font-size:14px}
-.step code{font-family:var(--mono);font-size:12px;color:var(--legendary)}
+.step code{font-family:var(--mono);font-size:12px;color:var(--accent-hot)}
 .compat{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 .compat span{font-family:var(--mono);font-size:12px;color:var(--muted);border:1px solid var(--border);border-radius:999px;padding:6px 14px}
 .compat b{color:var(--text);font-weight:600}
@@ -162,19 +246,31 @@ footer a{color:var(--accent-hi);text-decoration:none}
 footer a:hover{text-decoration:underline}
 
 /* ---------- responsive ---------- */
+@media(max-width:1000px){.navlinks{gap:18px}.navlinks a[href="#rules"]{display:none}}
 @media(max-width:900px){
   .hero-grid{grid-template-columns:1fr;gap:44px}
   .feat-grid{grid-template-columns:1fr 1fr}
-  .rules-grid,.cmd-grid{grid-template-columns:1fr}
-  .install-steps{grid-template-columns:1fr}
+  .rules-grid,.cmd-grid,.foil-grid{grid-template-columns:1fr}
+  .install-steps,.hand-points{grid-template-columns:1fr}
   .navlinks a:not(.btn){display:none}
   section{padding:64px 0}
+  .sw-grid{grid-template-columns:repeat(6,1fr)}
 }
-@media(max-width:560px){.feat-grid{grid-template-columns:1fr}}
+@media(max-width:720px){
+  .hand-stage{margin-inline:-24px;border-radius:0;border-inline:0}
+  .sw-grid{grid-template-columns:repeat(3,1fr)}
+}
+@media(max-width:560px){
+  .feat-grid{grid-template-columns:1fr}
+  header{padding:110px 0 64px}
+  .brand span{display:none}
+}
 @media(prefers-reduced-motion:reduce){
   .rv{opacity:1;transform:none;transition:none}
-  .foil::after{animation:none}
   html{scroll-behavior:auto}
+  .btn,.feat,.nc,.hand-stage{transition:none}
+  .btn:hover,.feat:hover{transform:none}
+  .nc-stage{will-change:auto}
 }
 </style>
 </head>
@@ -182,12 +278,14 @@ footer a:hover{text-decoration:underline}
 
 <nav>
   <div class="wrap">
-    <a class="brand" href="#top">
-      <svg width="26" height="26" viewBox="0 0 26 26" fill="none"><rect x="1" y="1" width="24" height="24" rx="6" fill="#121218" stroke="#ff3b5c" stroke-width="1.5"/><path d="M8 16.5c0-3 2.2-5 5-5s5 2 5 5" stroke="#ff3b5c" stroke-width="1.8" stroke-linecap="round"/><circle cx="10" cy="9.5" r="1.4" fill="#ff8a3d"/><circle cx="16" cy="9.5" r="1.4" fill="#ff8a3d"/></svg>
-      Ninja Looter Report
+    <a class="brand" href="#top" aria-label="Ninja Looter Report, back to top">
+      <svg width="26" height="26" viewBox="0 0 26 26" fill="none" aria-hidden="true"><rect x="1" y="1" width="24" height="24" rx="6" fill="#121218" stroke="#ff3b5c" stroke-width="1.5"/><path d="M8 16.5c0-3 2.2-5 5-5s5 2 5 5" stroke="#ff3b5c" stroke-width="1.8" stroke-linecap="round"/><circle cx="10" cy="9.5" r="1.4" fill="#ff8a3d"/><circle cx="16" cy="9.5" r="1.4" fill="#ff8a3d"/></svg>
+      <span>Ninja Looter Report</span>
     </a>
     <div class="navlinks">
       <a href="#features">Features</a>
+      <a href="#hand">The hand</a>
+      <a href="#foil">Holo foil</a>
       <a href="#rules">Rules</a>
       <a href="#commands">Commands</a>
       <a href="#install">Install</a>
@@ -200,55 +298,22 @@ footer a:hover{text-decoration:underline}
   <div class="wrap hero-grid">
     <div class="hero rv on">
       <h1>Someone in your group just <span class="red">need-rolled</span> cloth on a warrior.</h1>
-      <p>Ninja Looter Report watches your group's loot rolls, flags Need on gear nobody can use, keeps a running ninja tally — and lets you announce it with one button.</p>
+      <p>Ninja Looter Report watches your group's loot rolls, flags Need on gear nobody can use, keeps a running ninja tally, and deals every offender a holographic trading card. One button announces it.</p>
       <div class="hero-ctas">
         <a class="btn btn-primary" href="https://www.curseforge.com/wow/addons/ninja-loot" target="_blank" rel="noopener">
-          <svg width="15" height="15" viewBox="0 0 15 15" fill="none"><path d="M7.5 1v9m0 0L4 6.5M7.5 10l3.5-3.5M2 13h11" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          Download v0.2.0
+          <svg width="15" height="15" viewBox="0 0 15 15" fill="none" aria-hidden="true"><path d="M7.5 1v9m0 0L4 6.5M7.5 10l3.5-3.5M2 13h11" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Download v0.3.1
         </a>
-        <a class="btn btn-ghost" href="#rules">See the rules</a>
+        <a class="btn btn-ghost" href="#hand">See the hand</a>
       </div>
-      <div class="hero-meta">v<b>0.2.0</b> · <b>820</b> downloads · Classic era · by <b>Luffy</b></div>
+      <div class="hero-meta">v<b>0.3.1</b> · <b>902</b> downloads · Classic era · by <b>Luffy</b></div>
     </div>
 
-    <div class="rv on">
-      <div class="card foil">
-        <div class="card-top">
-          <span class="card-brand">NINJA LOOTER REPORT</span>
-          <span class="card-nav">‹ 3 / 7 ›</span>
-        </div>
-        <div class="art">
-          <div class="portrait">🧙</div>
-          <div class="itemicon">
-            <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M9 1l2.2 4.6L16 6.3l-3.5 3.4.8 5L9 12.3l-4.3 2.4.8-5L2 6.3l4.8-.7L9 1z" fill="#ff8000"/></svg>
-          </div>
-          <svg class="ninja" viewBox="0 0 96 130" fill="none">
-            <ellipse cx="48" cy="126" rx="30" ry="4" fill="rgba(255,128,0,.25)"/>
-            <path d="M30 122c-2-30 2-52 18-52s20 22 18 52z" fill="#7a2f2f"/>
-            <circle cx="48" cy="52" r="16" fill="#d9a066"/>
-            <path d="M32 50c0-12 7-18 16-18s16 6 16 18c0 3-1 5-1 5H33s-1-2-1-5z" fill="#4a2c1a"/>
-            <rect x="26" y="70" width="14" height="10" rx="4" fill="#8f8f9f"/>
-            <rect x="56" y="70" width="14" height="10" rx="4" fill="#8f8f9f"/>
-          </svg>
-        </div>
-        <div class="card-body">
-          <div class="ninjaname">Dotsworth</div>
-          <div class="tierpill">
-            <svg width="10" height="10" viewBox="0 0 10 10"><path d="M5 0l1.4 3L9 3.6 6.6 5.9 7.2 9 5 7.4 2.8 9l.6-3.1L1 3.6 3.6 3 5 0z" fill="#ff8000"/></svg>
-            LEGENDARY
-          </div>
-          <div class="carditem">Ashbringer Replica</div>
-          <div class="cardsub">Two-Hand · Swords · iLvl 88</div>
-          <div class="alert">ROLLED NEED · WARLOCKS CAN'T USE TWO-HAND SWORDS</div>
-          <div class="tally">NINJA ×7 · LV 60 · Naxxramas · Dec 3</div>
-        </div>
-        <div class="card-btns">
-          <div class="card-btn solid">Announce</div>
-          <div class="card-btn line">Whisper Dotsworth</div>
-        </div>
-      </div>
+    <div class="hero-card rv on">
+      <div id="heroCard" role="img" aria-label="Ninja card: Dotsworth, legendary, rolled Need on Ashbringer Replica, a two-hand sword warlocks can't use. Ninja count 7."></div>
+      <div class="hero-hint" id="heroHint" aria-live="polite">Move over the card. The foil follows you.</div>
       <div class="rollline">
-        <b>Dotsworth</b> rolls <span class="need">Need (85)</span> on Ashbringer Replica — <span class="flag">⚑ NINJA</span>
+        <b>Dotsworth</b> rolls <span class="need">Need (85)</span> on Ashbringer Replica — <span class="flag"><svg width="10" height="11" viewBox="0 0 10 11" aria-hidden="true"><path d="M1.5 10.5V1M1.5 1.5h6.5L6.6 3.8 8 6H1.5" fill="#ff8000" stroke="#ff8000" stroke-width="1.2" stroke-linejoin="round"/></svg> NINJA</span>
       </div>
     </div>
   </div>
@@ -260,38 +325,93 @@ footer a:hover{text-decoration:underline}
   <div class="wrap">
     <span class="kicker rv">What it does</span>
     <h2 class="rv">The tally keeps itself.</h2>
-    <p class="lede rv">Reads finished group rolls straight from the loot history, decides in a heartbeat whether the Need was legitimate, and files the ninja under their name — permanently.</p>
+    <p class="lede rv">Reads finished group rolls straight from the loot history, decides in a heartbeat whether the Need was legitimate, and files the ninja under their name. Permanently.</p>
 
     <div class="feat-grid">
       <div class="feat rv">
-        <div class="ic"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M10 2l7 3v5c0 4.5-3 7.5-7 8-4-.5-7-3.5-7-8V5l7-3z" stroke="#ff3b5c" stroke-width="1.6" stroke-linejoin="round"/><path d="M7 10l2 2 4-4" stroke="#ff3b5c" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="ic"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 2l7 3v5c0 4.5-3 7.5-7 8-4-.5-7-3.5-7-8V5l7-3z" stroke="#ff3b5c" stroke-width="1.6" stroke-linejoin="round"/><path d="M7 10l2 2 4-4" stroke="#ff3b5c" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
         <h3>Ninja detection</h3>
-        <p>Need on body armor your class can't wear, weapons your class can't equip, shields misfits, crafting materials — flagged instantly with the reason.</p>
-      </div>
-      <div class="feat u rv">
-        <div class="ic"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M4 17V9m6 8V3m6 14v-6" stroke="#1eff00" stroke-width="1.8" stroke-linecap="round"/></svg></div>
-        <h3>Persistent tally</h3>
-        <p><code style="font-family:var(--mono);color:var(--uncommon);font-size:13px">/nlr ninjas</code> lists everyone you've ever caught, most-flagged first. It survives relogs, instances, and character changes.</p>
-      </div>
-      <div class="feat r rv">
-        <div class="ic"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><rect x="2" y="4" width="16" height="12" rx="2" stroke="#0070dd" stroke-width="1.6"/><path d="M6 9h8M6 12h5" stroke="#0070dd" stroke-width="1.6" stroke-linecap="round"/></svg></div>
-        <h3>Announce with one click</h3>
-        <p>The pop-up card posts to group chat and bubbles it over your character's head with a customizable line. Or auto-announce — your call.</p>
-      </div>
-      <div class="feat e rv">
-        <div class="ic"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M3 10a7 7 0 0114 0v4a2 2 0 01-2 2h-2v-6h4M3 10v4a2 2 0 002 2h2v-6H3" stroke="#a335ee" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-        <h3>Whisper first</h3>
-        <p>Prefer the polite route? One button sends a configurable whisper asking them to pass it to someone who can use it.</p>
-      </div>
-      <div class="feat l rv">
-        <div class="ic"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M10 1l2.4 5 5.6.8-4 3.9.9 5.5L10 13.6 5.1 16.2 6 10.7 2 6.8 7.6 6 10 1z" stroke="#ff8000" stroke-width="1.5" stroke-linejoin="round"/></svg></div>
-        <h3>Trading-card pop-up</h3>
-        <p>Every catch is a card: the ninja's portrait as hero art, rarity-framed loot, animated foil sheen. Shame, but make it collectible.</p>
+        <p>Need on body armor that isn't your armor type, a weapon or shield your class can't equip, or gems, reagents and trade goods. Flagged instantly, with the reason.</p>
       </div>
       <div class="feat rv">
-        <div class="ic"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="7.5" stroke="#ff3b5c" stroke-width="1.6"/><path d="M10 6v4l3 2" stroke="#ff3b5c" stroke-width="1.6" stroke-linecap="round"/></svg></div>
+        <div class="ic"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 17V9m6 8V3m6 14v-6" stroke="#ff3b5c" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+        <h3>Persistent tally</h3>
+        <p><code>/nlr ninjas</code> lists your top 15 offenders, most-flagged first, with their last item and reason. It survives relogs, instances and character changes.</p>
+      </div>
+      <div class="feat rv">
+        <div class="ic"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="2" y="4" width="16" height="12" rx="2" stroke="#ff3b5c" stroke-width="1.6"/><path d="M6 9h8M6 12h5" stroke="#ff3b5c" stroke-width="1.6" stroke-linecap="round"/></svg></div>
+        <h3>Announce with one click</h3>
+        <p>Announce posts a random line from your list to group chat and <code>/s</code>, so it shows as a bubble over your head. Auto-announce is there if you're feeling petty.</p>
+      </div>
+      <div class="feat rv">
+        <div class="ic"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3 10a7 7 0 0114 0v4a2 2 0 01-2 2h-2v-6h4M3 10v4a2 2 0 002 2h2v-6H3" stroke="#ff3b5c" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <h3>Whisper first</h3>
+        <p>Prefer the polite route? Whisper sends a configurable message asking them to pass the item to someone who can use it.</p>
+      </div>
+      <div class="feat l rv">
+        <div class="ic"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="4.5" y="2.5" width="11" height="15" rx="2" stroke="#ff8000" stroke-width="1.5"/><path d="M7 8l3-3 3 3M7 12.5l6-4.5" stroke="#ff8000" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <h3>Holographic trading cards</h3>
+        <p>Every catch is a card: the ninja's live 3D model as the art (or their portrait when they're out of range), rarity-framed loot, and a holo foil that follows your mouse. Your last five ninjas fan out as a hand.</p>
+      </div>
+      <div class="feat rv">
+        <div class="ic"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="7.5" stroke="#ff3b5c" stroke-width="1.6"/><path d="M10 6v4l3 2" stroke="#ff3b5c" stroke-width="1.6" stroke-linecap="round"/></svg></div>
         <h3>Zero config required</h3>
-        <p>Sensible defaults out of the box. Scope it to parties, instances, or everywhere. Turn individual rules on and off later if you want.</p>
+        <p>Watches dungeons and raids out of the box. Narrow it to dungeons, widen it to everywhere, and toggle any rule in <code>/nlr config</code>.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="rarity-strip"></div>
+
+<section id="hand">
+  <div class="wrap">
+    <span class="kicker rv">New in 0.3 · The hand</span>
+    <h2 class="rv">Five ninjas. One hand.</h2>
+    <p class="lede rv">The window is now a hand of your five most recent ninjas. The selected card stands upright in the middle: live foil, Announce, Whisper. The rest fan out behind it on an arc, dimmed. Go on, deal yourself in.</p>
+
+    <div class="hand-points rv">
+      <div class="point"><b>Hover lifts, click deals</b><span>Hover a side card to lift it. Click it and it glides to the middle.</span></div>
+      <div class="point"><b>Newest takes the centre</b><span>A fresh ninja always lands in the middle. The oldest falls out of the hand, never out of the tally.</span></div>
+      <div class="point"><b>Sized to taste</b><span><code>/nlr handscale 0.5–1.2</code> resizes the hand around its centre. Default 0.8.</span></div>
+    </div>
+    <p class="hand-note rv"><b>Out of range? Still on the card.</b> <span class="new-tag">0.3.1</span> When the ninja's 3D model can't show, the card uses their 2D portrait while they're in your group, otherwise a race-and-gender portrait saved with the record. The item icon takes the stage only when nothing else is known.</p>
+
+    <div class="hand-stage rv" id="handStage" aria-label="Interactive hand of five ninja cards"></div>
+    <div class="hand-bar">
+      <div class="hand-chat" id="handChat" aria-live="polite"></div>
+      <button type="button" class="btn btn-ghost" id="arrive">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M7 2v10M2 7h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        Someone just rolled Need
+      </button>
+    </div>
+  </div>
+</section>
+
+<div class="rarity-strip"></div>
+
+<section id="foil">
+  <div class="wrap">
+    <span class="kicker rv">New in 0.3 · Holo foil</span>
+    <h2 class="rv">Eighteen foils. Every ninja gets one.</h2>
+    <p class="lede rv">Patterns modelled on real trading-card finishes, after <a href="https://poke-holo.simey.me/" target="_blank" rel="noopener" style="color:var(--accent-hi)">poke-holo</a>. The layers slide as your cursor moves, a small glare tracks it, and the art drifts the other way.</p>
+
+    <div class="foil-grid">
+      <div class="foil-facts">
+        <div class="point rv"><b>Their own pattern</b><span>Each record hashes to one of 18 foils, so a ninja keeps the same card across refreshes and <code>/reload</code>.</span></div>
+        <div class="point rv"><b>Rarity sets colour and strength</b><span>The tier tints the foil. Common is a faint sheen; legendary runs at full strength.</span></div>
+        <div class="point rv"><b>Sweeps once, then waits for you</b><span>A new card gets one intro sweep. After that the foil only moves when your mouse does.</span></div>
+        <div class="point rv"><b>Yours to switch off</b><span><em style="font-style:normal;color:var(--text)">Holographic foil (reacts to mouse)</em> in the settings, on by default. Try every pattern on the shown card with <code>/nlr foil next</code>.</span></div>
+      </div>
+      <div class="rv">
+        <div class="tier-chips" id="tierChips" role="group" aria-label="Preview tier">
+          <button type="button" data-tier="common">COMMON</button>
+          <button type="button" data-tier="uncommon">UNCOMMON</button>
+          <button type="button" data-tier="rare">RARE</button>
+          <button type="button" data-tier="epic">EPIC</button>
+          <button type="button" data-tier="legendary">LEGENDARY</button>
+        </div>
+        <div class="sw-grid" id="swGrid" aria-label="The 18 foil patterns"></div>
       </div>
     </div>
   </div>
@@ -308,24 +428,24 @@ footer a:hover{text-decoration:underline}
     <div class="rules-grid">
       <div class="rule-card rv">
         <h3>Rules &amp; defaults</h3>
-        <div class="rule"><span class="dot"></span><div><b>Armor misfit</b><span>Need on body armor that isn't your armor type — e.g. cloth on a warrior. <code>ruleArmor</code></span></div></div>
-        <div class="rule"><span class="dot"></span><div><b>Weapon misfit</b><span>Need on a weapon or shield your class can't equip. Druids get an exception for caster cloth with +healing / spell damage. <code>ruleWeapon</code></span></div></div>
-        <div class="rule"><span class="dot"></span><div><b>Crafting materials</b><span>Need on gems, reagents, or trade goods. <code>ruleMaterials</code></span></div></div>
-        <div class="rule"><span class="dot off"></span><div><b>Greens</b><span>Need on any uncommon item — off by default, since needing usable greens is normal. <code>ruleGreens</code></span></div></div>
+        <div class="rule"><span class="dot"></span><div><b>Armor misfit</b><span>Need on body armor that isn't your armor type, like cloth on a warrior. Druids may Need cloth with +healing or spell damage. <code>ruleArmor</code></span></div></div>
+        <div class="rule"><span class="dot"></span><div><b>Weapon misfit</b><span>Need on a weapon or shield your class can't equip. <code>ruleWeapon</code></span></div></div>
+        <div class="rule"><span class="dot"></span><div><b>Crafting materials</b><span>Need on gems, reagents or trade goods. <code>ruleMaterials</code></span></div></div>
+        <div class="rule"><span class="dot off"></span><div><b>Greens</b><span>Need on any uncommon item. Off by default, since needing usable greens is normal. <code>ruleGreens</code></span></div></div>
       </div>
 
       <div class="term rv">
         <div class="term-bar"><i></i><i></i><i></i></div>
         <div class="term-body">
-          <div><span class="p">›</span> <span class="cmd">/nlr check item:19019</span></div>
-          <div><span class="nin">NINJA</span> — two-hand swords on a warlock</div>
+          <div><span class="p">›</span> <span class="cmd">/nlr check [Ashbringer Replica] WARLOCK 60</span></div>
+          <div><span class="pre">NinjaLooterReport:</span> WARLOCK (level 60) on <span class="lk">[Ashbringer Replica]</span>: <span class="nin">NINJA</span> - weapon type their class can't use</div>
           <div style="height:10px"></div>
-          <div><span class="p">›</span> <span class="cmd">/nlr check item:1707 &quot;WARRIOR&quot;</span></div>
-          <div><span class="ok">fine</span> — leather chest, warrior can wear it</div>
+          <div><span class="p">›</span> <span class="cmd">/nlr check [Glowing Staff] MAGE 41</span></div>
+          <div><span class="pre">NinjaLooterReport:</span> MAGE (level 41) on <span class="lk r">[Glowing Staff]</span>: <span class="ok">fine</span></div>
           <div style="height:10px"></div>
           <div><span class="p">›</span> <span class="cmd">/nlr ninjas</span></div>
-          <div>Dotsworth ×7 — last: Ashbringer Replica (Naxxramas)</div>
-          <div>Grimtap ×2 — last: Star Ruby (MC)</div>
+          <div><span class="pre">NinjaLooterReport:</span> ninja tally:</div>
+          <div>&nbsp;&nbsp;<span class="wl">Dotsworth</span> x7, last: <span class="lk">[Ashbringer Replica]</span> (weapon type their class can't use)</div>
         </div>
       </div>
     </div>
@@ -338,20 +458,30 @@ footer a:hover{text-decoration:underline}
   <div class="wrap">
     <span class="kicker rv">Slash commands</span>
     <h2 class="rv">/nlr for everything.</h2>
-    <p class="lede rv">One prefix, every control. <code style="font-family:var(--mono);color:var(--accent-hi)">/nlr help</code> lists them in game.</p>
+    <p class="lede rv">One prefix, every control. <code>/nlr</code> or <code>/nlr help</code> lists them in game, in this order.</p>
 
     <div class="cmd-grid rv">
-      <div class="cmdrow"><code>/nlr ninjas</code><span>list the ninja tally, most flagged first</span></div>
-      <div class="cmdrow"><code>/nlr reset</code><span>clear the tally and report history</span></div>
-      <div class="cmdrow"><code>/nlr announce</code><span>toggle auto-announcing</span></div>
-      <div class="cmdrow"><code>/nlr addline &lt;text&gt;</code><span>add an announce line ({name} {item} {reason} {count})</span></div>
+      <div class="cmdrow"><code>/nlr on</code><span>enable the addon</span></div>
+      <div class="cmdrow"><code>/nlr off</code><span>disable the addon</span></div>
+      <div class="cmdrow"><code>/nlr ninjas</code><span>list the ninja tally (most flagged first)</span></div>
+      <div class="cmdrow"><code>/nlr reset</code><span>clear the ninja tally and report history</span></div>
+      <div class="cmdrow"><code>/nlr announce</code><span>toggle auto-announcing (without the button)</span></div>
       <div class="cmdrow"><code>/nlr lines</code><span>list your announce lines</span></div>
-      <div class="cmdrow"><code>/nlr testline</code><span>preview a random line in your chat only</span></div>
-      <div class="cmdrow"><code>/nlr whisperline &lt;text&gt;</code><span>set the whisper template</span></div>
-      <div class="cmdrow"><code>/nlr check &lt;link&gt;</code><span>test the ninja rules on an item</span></div>
-      <div class="cmdrow"><code>/nlr popup</code><span>toggle the card popping up</span></div>
-      <div class="cmdrow"><code>/nlr window</code><span>show the ninja window again</span></div>
-      <div class="cmdrow"><code>/nlr cam &lt;d&gt; &lt;h&gt;</code><span>tune the card's 3D model framing</span></div>
+      <div class="cmdrow"><code>/nlr addline <i>&lt;text&gt;</i></code><span>add an announce line ({name} {item} {reason} {count} get filled in)</span></div>
+      <div class="cmdrow"><code>/nlr delline <i>&lt;number&gt;</i></code><span>remove an announce line</span></div>
+      <div class="cmdrow"><code>/nlr testline</code><span>preview a random announce line in your chat only</span></div>
+      <div class="cmdrow"><code>/nlr testsay</code><span>send a random announce line for real (/s + group chat) about yourself</span></div>
+      <div class="cmdrow"><code>/nlr testninja</code><span>open the ninja window with a fake ninja roll (you)</span></div>
+      <div class="cmdrow"><code>/nlr test <i>[clear]</i></code><span>inject fake ninjas of every rarity to see the hand ('test clear' removes them)</span></div>
+      <div class="cmdrow"><code>/nlr window</code><span>show the ninja window again (last ninjas)</span></div>
+      <div class="cmdrow"><code>/nlr popup</code><span>toggle the ninja window popping up</span></div>
+      <div class="cmdrow"><code>/nlr whisperline <i>&lt;text&gt;</i></code><span>set the whisper line ({item} {reason} {name} {count})</span></div>
+      <div class="cmdrow"><code>/nlr bubbles</code><span>turn the game's chat bubbles on (yours and party)</span></div>
+      <div class="cmdrow"><code>/nlr check <i>&lt;item link&gt; [CLASS] [level]</i></code><span>test the ninja rules</span></div>
+      <div class="cmdrow"><code>/nlr handscale <i>&lt;0.5-1.2&gt;</i><span class="new-tag">NEW</span></code><span>size of the card hand (default 0.8)</span></div>
+      <div class="cmdrow"><code>/nlr fanicon <i>[texcoord|rotation]</i></code><span>side-card icon rotation method (troubleshooting)</span></div>
+      <div class="cmdrow"><code>/nlr cam <i>&lt;distance&gt; &lt;height&gt;</i></code><span>tune the card's 3D model framing</span></div>
+      <div class="cmdrow"><code>/nlr foil <i>[name|next|prev|random|auto]</i><span class="new-tag">NEW</span></code><span>test holo foil patterns on the shown card</span></div>
       <div class="cmdrow"><code>/nlr config</code><span>open the settings panel</span></div>
     </div>
   </div>
@@ -362,13 +492,13 @@ footer a:hover{text-decoration:underline}
 <section id="install">
   <div class="wrap">
     <span class="kicker rv">Install</span>
-    <h2 class="rv">Three folders and you're done.</h2>
-    <p class="lede rv">No libraries, no dependencies. Drop it in and the first roll it sees is the first name on the list.</p>
+    <h2 class="rv">Three steps and you're done.</h2>
+    <p class="lede rv">No libraries, no dependencies. Drop it in and the first ninja roll it sees is the first name on the list.</p>
 
     <div class="install-steps">
-      <div class="step rv"><span class="num">01</span><h3>Download</h3><p>Grab the latest zip from CurseForge, or the release files below.</p></div>
+      <div class="step rv"><span class="num">01</span><h3>Download</h3><p>Grab the latest zip from CurseForge, or let the CurseForge app install it for you.</p></div>
       <div class="step rv"><span class="num">02</span><h3>Unzip</h3><p>Place the <code>NinjaLooterReport</code> folder into <code>Interface/AddOns</code> inside your World of Warcraft directory.</p></div>
-      <div class="step rv"><span class="num">03</span><h3>/reload</h3><p>At the character screen or in game, type <code>/reload</code> — you'll see the loaded line in chat.</p></div>
+      <div class="step rv"><span class="num">03</span><h3>Restart or /reload</h3><p>Fresh install or upgrading from 0.2.0? Restart the game so the new foil textures load. Then <code>/nlr test</code> deals you a hand.</p></div>
     </div>
 
     <div class="compat rv">
@@ -386,10 +516,87 @@ footer a:hover{text-decoration:underline}
   </div>
 </footer>
 
+<script src="assets/holo-patterns.js"></script>
+<script src="assets/nlr-cards.js"></script>
 <script>
+(() => {
 // scroll reveal
-const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('on');io.unobserve(e.target)}}),{threshold:.12});
-document.querySelectorAll('.rv').forEach(el=>io.observe(el));
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('on'); io.unobserve(e.target); } }), { threshold:.12 });
+document.querySelectorAll('.rv').forEach(el => io.observe(el));
+
+const C = window.NLRCards, W_ = "#ffffff", G_ = "#1eff00";
+const RM = matchMedia("(prefers-reduced-motion: reduce)");
+
+// sample ninjas (Elowen has no race on record, so her card falls back to the item icon, like v0.3.1);
+// every reason follows the addon's rules (warlocks can't use two-hand swords,
+// paladins can't use daggers, rogues can't use staves, mages can't use axes, priests can't use swords)
+const R = "weapon type their class can't use";
+const DOTS = { name:"Dotsworth", cls:"WARLOCK", tier:"legendary", q:5, item:"Ashbringer Replica", icon:"inv_sword_49", ilvl:88,
+  sub:"Two-Hand  ·  Sword  ·  iLvl 88", reason:R, lv:60, zone:"Naxxramas", date:"Dec 03", n:7,
+  rows:[["Binds when picked up",W_],["Two-Hand",W_,"Sword"],["201 - 302 Damage",W_,"Speed 3.60"],["Chance on hit: Sends a shadowy bolt at the enemy causing 125 Shadow damage.",G_],["Requires Level 60",W_]] };
+
+// hero: the legendary card, live-model layout, Cosmos foil
+const heroEl = document.getElementById("heroCard");
+const hero = C.makeCard(heroEl, { ...DOTS, model:true, pattern: C.HOLO_PATTERNS.findIndex(p => p.key === "cosmos") },
+  { chat: document.getElementById("heroHint"), introDelay: 350 });
+hero.intro();
+heroEl.querySelector(".nc-x").addEventListener("click", () => {
+  document.getElementById("heroHint").textContent = "Nice try. This one stays.";
+});
+if (matchMedia("(pointer: coarse)").matches && !matchMedia("(any-hover: hover)").matches) document.getElementById("heroHint").textContent = "Drag a finger across the card.";
+if (RM.matches) document.getElementById("heroHint").textContent = "";
+let lastW = heroEl.offsetWidth;
+addEventListener("resize", () => { if (heroEl.offsetWidth !== lastW) { lastW = heroEl.offsetWidth; hero.measure(); } });
+
+// the hand: newest first, like the addon (records ordered by time)
+const HAND = [
+  { name:"Brightmane", cls:"PALADIN", pt:"tp_male_human", tier:"epic", q:4, item:"Shadowblade", icon:"inv_sword_39", ilvl:63,
+    sub:"One-Hand  ·  Dagger  ·  iLvl 63", reason:R, lv:58, zone:"Blackrock Spire", date:"Dec 04", n:4,
+    rows:[["Binds when picked up",W_],["One-Hand",W_,"Dagger"],["38 - 72 Damage",W_,"Speed 1.80"],["Equip: Improves your chance to get a critical strike by 1%.",G_]] },
+  { ...DOTS, pt:"tp_male_scourge", rows: DOTS.rows.slice(0, 4) },
+  { name:"Thrakk", cls:"ROGUE", pt:"tp_male_orc", tier:"rare", q:3, item:"Glowing Staff", icon:"inv_staff_13", ilvl:45,
+    sub:"Two-Hand  ·  Staff  ·  iLvl 45", reason:R, lv:41, zone:"Scarlet Monastery", date:"Dec 02", n:3,
+    rows:[["Binds when picked up",W_],["Two-Hand",W_,"Staff"],["71 - 107 Damage",W_,"Speed 3.00"],["+12 Intellect",W_]] },
+  { name:"Elowen", cls:"MAGE", tier:"uncommon", q:2, item:"Keen Axe", icon:"inv_axe_09", ilvl:24,
+    sub:"One-Hand  ·  Axe  ·  iLvl 24", reason:R, lv:24, zone:"Shadowfang Keep", date:"Nov 30", n:2,
+    rows:[["Binds when equipped",W_],["One-Hand",W_,"Axe"],["14 - 27 Damage",W_,"Speed 2.30"],["+3 Strength",W_]] },
+  { name:"Grimbo", cls:"PRIEST", pt:"tp_male_dwarf", tier:"common", q:1, item:"Worn Shortsword", icon:"inv_sword_04", ilvl:4,
+    sub:"One-Hand  ·  Sword  ·  iLvl 4", reason:R, lv:12, zone:"The Deadmines", date:"Nov 28", n:1,
+    rows:[["One-Hand",W_,"Sword"],["2 - 6 Damage",W_,"Speed 1.90"],["(2.1 damage per second)",W_],["Durability 20 / 20",W_]] },
+];
+const EXTRA = [
+  { name:"Usopp", cls:"PRIEST", pt:"tp_male_scourge", tier:"rare", q:3, item:"Keen Axe", icon:"inv_axe_09", ilvl:44,
+    sub:"One-Hand  ·  Axe  ·  iLvl 44", reason:R, lv:39, zone:"Razorfen Downs", date:"Dec 05", n:1,
+    rows:[["Binds when equipped",W_],["One-Hand",W_,"Axe"],["31 - 58 Damage",W_,"Speed 2.40"],["Requires Level 39",W_]] },
+  { name:"Nami", cls:"ROGUE", pt:"tp_female_nightelf", tier:"epic", q:4, item:"Glowing Staff", icon:"inv_staff_13", ilvl:62,
+    sub:"Two-Hand  ·  Staff  ·  iLvl 62", reason:R, lv:58, zone:"Dire Maul", date:"Dec 05", n:2,
+    rows:[["Binds when picked up",W_],["Two-Hand",W_,"Staff"],["+18 Intellect",W_],["Requires Level 57",W_]] },
+  { name:"Sanji", cls:"MAGE", pt:"tp_male_human", tier:"uncommon", q:2, item:"Keen Axe", icon:"inv_axe_09", ilvl:24,
+    sub:"One-Hand  ·  Axe  ·  iLvl 24", reason:R, lv:22, zone:"Wailing Caverns", date:"Dec 05", n:1,
+    rows:[["Binds when equipped",W_],["One-Hand",W_,"Axe"],["14 - 27 Damage",W_,"Speed 2.30"],["Requires Level 19",W_]] },
+];
+const stage = document.getElementById("handStage"), handChat = document.getElementById("handChat");
+let hand = null, extraN = 0; const counts = {};
+function startHand() { if (!hand) hand = C.makeHand(stage, HAND, { chat: handChat }); }
+document.getElementById("arrive").onclick = () => {
+  startHand();
+  const base = EXTRA[extraN % EXTRA.length]; extraN++;
+  const n = (counts[base.name] || base.n - 1) + 1; counts[base.name] = n;   // the tally keeps counting
+  const r = { ...base, n, key: base.name + "|" + extraN };
+  hand.arrive(r);
+  handChat.textContent = `NinjaLooterReport: ${r.name} rolled Need on [${r.item}] (${r.reason}). Ninja count: ${r.n}`;
+};
+
+// lazy: build the hand and the swatches when they come near the viewport
+const lazy = new IntersectionObserver(es => es.forEach(e => {
+  if (!e.isIntersecting) return;
+  lazy.unobserve(e.target);
+  if (e.target === stage) startHand();
+  else C.makeSwatches(document.getElementById("swGrid"), document.getElementById("tierChips"), "epic");
+}), { rootMargin: "400px 0px" });
+lazy.observe(stage);
+lazy.observe(document.getElementById("foil"));
+})();
 </script>
 </body>
 </html>
