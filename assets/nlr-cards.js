@@ -9,7 +9,8 @@ const BASE = ((document.currentScript && document.currentScript.src) || location
 const TEXF = { beams:"beams", diag:"diagonal", glitter:"glitter", noise:"noise", glare:"glare", scan:"scan",
   sunpillar:"sunpillar", crisscross:"crisscross", cosmos:"cosmos", etched:"etched", pastel:"pastel",
   spectrum:"spectrum", brushed:"brushed", shiny:"shiny", sunburst:"sunburst", ice:"ice", ripple:"ripple",
-  plasma:"plasma", scales:"scales", aurora:"aurora", stars:"stars" };
+  plasma:"plasma", scales:"scales", aurora:"aurora", stars:"stars",
+  refractor:"refractor", prizm:"prizm", mosaic:"mosaic", honeycomb:"honeycomb", xfractor:"xfractor", confetti:"confetti", lightning:"lightning", lava:"lava", frost:"frost", arcane:"arcane", fel:"fel", constellation:"constellation" };
 const texURL = k => `${BASE}tex/holo-${TEXF[k]}.webp`;
 const iconURL = k => `${BASE}icons/${k}.jpg`;
 const handURL = k => `${BASE}tex/hand-card-${k}.webp`;
