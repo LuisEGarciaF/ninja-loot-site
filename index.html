@@ -163,6 +163,33 @@ header::before{content:"";position:absolute;inset:-40% -20% auto;height:120%;bac
 .point span{color:var(--muted);font-size:14px}
 .point code{font-family:var(--mono);font-size:12.5px;color:var(--accent-hi)}
 
+/* ---------- ninjadex ---------- */
+.dex{background:#111317;border:1px solid #3a3d45;border-radius:12px;box-shadow:0 10px 40px rgba(0,0,0,.6);padding:18px;margin-bottom:34px}
+.dex-head{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;padding-bottom:12px;border-bottom:1px solid #2a2d34}
+.dex-title{font-weight:800;font-style:italic;text-transform:uppercase;font-size:26px;letter-spacing:.02em;line-height:1;
+  background:linear-gradient(180deg,#f6e7a8,#d9b45a 55%,#9c7428);-webkit-background-clip:text;background-clip:text;color:transparent;
+  text-shadow:0 2px 4px rgba(0,0,0,.55);filter:drop-shadow(0 2px 2px rgba(0,0,0,.85))}
+.dex-count{text-align:right}
+.dex-count b{display:block;font-family:var(--mono);font-size:30px;font-weight:800;color:#f5c242;line-height:1.1}
+.dex-count span{font-family:var(--mono);font-size:9.5px;font-weight:600;letter-spacing:.14em;color:#c9ccd2}
+.dex-controls{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 0}
+.dex-tabs{display:inline-flex;background:#0c0e11;border:1px solid #2a2d34;border-radius:999px;padding:3px;gap:2px}
+.dex-tab{font-family:var(--mono);font-size:10px;font-weight:600;letter-spacing:.08em;border:0;background:transparent;color:#d4d6db;border-radius:999px;padding:5px 12px;cursor:pointer}
+.dex-tab[aria-pressed="true"]{background:#f5c242;color:#171307}
+.dex-chips{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.dex-chip{width:24px;height:24px;border-radius:50%;padding:0;border:1px solid #3a3d45;background:#0c0e11;cursor:pointer;overflow:hidden;flex:none}
+.dex-chip img{width:100%;height:100%;display:block;filter:grayscale(1) brightness(.8)}
+.dex-chip.all{width:auto;border-radius:999px;padding:3px 10px;font-family:var(--mono);font-size:10px;font-weight:600;letter-spacing:.08em;color:#f5c242;border-color:#f5c242;background:transparent}
+.dex-chip[aria-pressed="true"]{border-color:#f5c242;box-shadow:0 0 0 1px rgba(245,194,66,.45)}
+.dex-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;align-items:start;padding-top:6px}
+.dex-cell{min-width:0}
+.dex-cell .nc{zoom:.55;transition:transform .18s ease}
+.dex-cell:hover .nc{transform:translateY(-6px) scale(1.04)}
+.dex-cell:hover .nc-card{box-shadow:0 22px 54px rgba(0,0,0,.65),0 0 30px rgba(255,128,0,.10)}
+.dex .nc-pill,.dex .nc-btns,.dex .nc-actdiv{display:none}
+@media(max-width:900px){.dex-grid{grid-template-columns:repeat(2,1fr)}.dex-cell .nc{zoom:.44}}
+@media(prefers-reduced-motion:reduce){.dex-cell:hover .nc{transform:none}}
+
 /* ---------- foil swatches ---------- */
 .foil-grid{display:grid;grid-template-columns:.9fr 1.1fr;gap:48px;align-items:start}
 .foil-facts{display:flex;flex-direction:column;gap:18px}
@@ -285,6 +312,7 @@ footer a:hover{text-decoration:underline}
     <div class="navlinks">
       <a href="#features">Features</a>
       <a href="#hand">The hand</a>
+      <a href="#dex">The Ninjadex</a>
       <a href="#foil">Holo foil</a>
       <a href="#rules">Rules</a>
       <a href="#commands">Commands</a>
@@ -302,11 +330,11 @@ footer a:hover{text-decoration:underline}
       <div class="hero-ctas">
         <a class="btn btn-primary" href="https://www.curseforge.com/wow/addons/ninja-loot" target="_blank" rel="noopener">
           <svg width="15" height="15" viewBox="0 0 15 15" fill="none" aria-hidden="true"><path d="M7.5 1v9m0 0L4 6.5M7.5 10l3.5-3.5M2 13h11" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          Download v0.3.2
+          Download v0.4.0
         </a>
         <a class="btn btn-ghost" href="#hand">See the hand</a>
       </div>
-      <div class="hero-meta">v<b>0.3.2</b> · <b>1,196</b> downloads · Classic era · by <b>Luffy</b></div>
+      <div class="hero-meta">v<b>0.4.0</b> · <b>1,196</b> downloads · Classic era · by <b>Luffy</b></div>
     </div>
 
     <div class="hero-card rv on">
@@ -390,6 +418,38 @@ footer a:hover{text-decoration:underline}
 
 <div class="rarity-strip"></div>
 
+<section id="dex">
+  <div class="wrap">
+    <span class="kicker rv">New in 0.4 · The Ninjadex</span>
+    <h2 class="rv">Every ninja on the record. <span class="new-tag">0.4.0</span></h2>
+    <p class="lede rv">The hand shows five. The Ninjadex shows them all: every ninja you've caught, one full holo card each, foil and all. Open it from the book button on the big card — the hand closes when it does.</p>
+
+    <div class="dex rv" id="dexWin" aria-label="Ninjadex mock window">
+      <div class="dex-head">
+        <div class="dex-title">Ninjadex</div>
+        <div class="dex-count"><b>5</b><span>NINJAS CAUGHT</span></div>
+      </div>
+      <div class="dex-controls">
+        <div class="dex-tabs" role="group" aria-label="Sort the Ninjadex">
+          <button type="button" class="dex-tab" data-sort="caught" aria-pressed="true">MOST CAUGHT</button>
+          <button type="button" class="dex-tab" data-sort="new" aria-pressed="false">NEWEST</button>
+          <button type="button" class="dex-tab" data-sort="rarest" aria-pressed="false">RAREST</button>
+        </div>
+        <div class="dex-chips" id="dexChips" role="group" aria-label="Filter by class"></div>
+      </div>
+      <div class="dex-grid" id="dexGrid"></div>
+    </div>
+
+    <div class="hand-points rv">
+      <div class="point"><b>Full cards, no buttons</b><span>Every ninja gets one full card, all the same size, foil intact. Hover to zoom in; soft shadows do the rest.</span></div>
+      <div class="point"><b>Sort and filter</b><span>Most caught, newest or rarest first. Class-icon chips narrow the grid to a single class.</span></div>
+      <div class="point"><b>Gold where it counts</b><span>A gold-foil NINJADEX title and your ninja count in gold, straight from the tally. No minis, no clutter.</span></div>
+    </div>
+  </div>
+</section>
+
+<div class="rarity-strip"></div>
+
 <section id="foil">
   <div class="wrap">
     <span class="kicker rv">New in 0.3 · Holo foil</span>
@@ -401,7 +461,7 @@ footer a:hover{text-decoration:underline}
         <div class="point rv"><b>Their own pattern</b><span>Each record hashes to one of 30 foils, so a ninja keeps the same card across refreshes and <code>/reload</code>.</span></div>
         <div class="point rv"><b>Rarity sets colour and strength</b><span>The tier tints the foil. Common is a faint sheen; legendary runs at full strength.</span></div>
         <div class="point rv"><b>Sweeps once, then waits for you</b><span>A new card gets one intro sweep. After that the foil only moves when your mouse does.</span></div>
-        <div class="point rv"><b>Yours to switch off</b><span><em style="font-style:normal;color:var(--text)">Holographic foil (reacts to mouse)</em> in the settings, on by default. Try every pattern on the shown card with <code>/nlr foil next</code>.</span></div>
+        <div class="point rv"><b>Yours to switch off</b><span><em style="font-style:normal;color:var(--text)">Holographic foil (reacts to mouse)</em> in the settings, on by default. Flip it off and the cards go flat and quiet.</span></div>
       </div>
       <div class="rv">
         <div class="tier-chips" id="tierChips" role="group" aria-label="Preview tier">
@@ -463,26 +523,19 @@ footer a:hover{text-decoration:underline}
     <div class="cmd-grid rv">
       <div class="cmdrow"><code>/nlr on</code><span>enable the addon</span></div>
       <div class="cmdrow"><code>/nlr off</code><span>disable the addon</span></div>
+      <div class="cmdrow"><code>/nlr config</code><span>open the settings panel</span></div>
+      <div class="cmdrow"><code>/nlr handscale <i>&lt;0.5-1.2&gt;</i><span class="new-tag">NEW</span></code><span>size of the card hand (default 0.8)</span></div>
       <div class="cmdrow"><code>/nlr ninjas</code><span>list the ninja tally (most flagged first)</span></div>
       <div class="cmdrow"><code>/nlr reset</code><span>clear the ninja tally and report history</span></div>
       <div class="cmdrow"><code>/nlr announce</code><span>toggle auto-announcing (without the button)</span></div>
       <div class="cmdrow"><code>/nlr lines</code><span>list your announce lines</span></div>
       <div class="cmdrow"><code>/nlr addline <i>&lt;text&gt;</i></code><span>add an announce line ({name} {item} {reason} {count} get filled in)</span></div>
       <div class="cmdrow"><code>/nlr delline <i>&lt;number&gt;</i></code><span>remove an announce line</span></div>
-      <div class="cmdrow"><code>/nlr testline</code><span>preview a random announce line in your chat only</span></div>
-      <div class="cmdrow"><code>/nlr testsay</code><span>send a random announce line for real (/s + group chat) about yourself</span></div>
-      <div class="cmdrow"><code>/nlr testninja</code><span>open the ninja window with a fake ninja roll (you)</span></div>
-      <div class="cmdrow"><code>/nlr test <i>[clear]</i></code><span>inject fake ninjas of every rarity to see the hand ('test clear' removes them)</span></div>
       <div class="cmdrow"><code>/nlr window</code><span>show the ninja window again (last ninjas)</span></div>
       <div class="cmdrow"><code>/nlr popup</code><span>toggle the ninja window popping up</span></div>
       <div class="cmdrow"><code>/nlr whisperline <i>&lt;text&gt;</i></code><span>set the whisper line ({item} {reason} {name} {count})</span></div>
       <div class="cmdrow"><code>/nlr bubbles</code><span>turn the game's chat bubbles on (yours and party)</span></div>
       <div class="cmdrow"><code>/nlr check <i>&lt;item link&gt; [CLASS] [level]</i></code><span>test the ninja rules</span></div>
-      <div class="cmdrow"><code>/nlr handscale <i>&lt;0.5-1.2&gt;</i><span class="new-tag">NEW</span></code><span>size of the card hand (default 0.8)</span></div>
-      <div class="cmdrow"><code>/nlr fanicon <i>[texcoord|rotation]</i></code><span>side-card icon rotation method (troubleshooting)</span></div>
-      <div class="cmdrow"><code>/nlr cam <i>&lt;distance&gt; &lt;height&gt;</i></code><span>tune the card's 3D model framing</span></div>
-      <div class="cmdrow"><code>/nlr foil <i>[name|next|prev|random|auto]</i><span class="new-tag">NEW</span></code><span>test holo foil patterns on the shown card</span></div>
-      <div class="cmdrow"><code>/nlr config</code><span>open the settings panel</span></div>
     </div>
   </div>
 </section>
@@ -498,7 +551,7 @@ footer a:hover{text-decoration:underline}
     <div class="install-steps">
       <div class="step rv"><span class="num">01</span><h3>Download</h3><p>Grab the latest zip from CurseForge, or let the CurseForge app install it for you.</p></div>
       <div class="step rv"><span class="num">02</span><h3>Unzip</h3><p>Place the <code>NinjaLooterReport</code> folder into <code>Interface/AddOns</code> inside your World of Warcraft directory.</p></div>
-      <div class="step rv"><span class="num">03</span><h3>Restart or /reload</h3><p>Fresh install or upgrading from 0.2.0? Restart the game so the new foil textures load. Then <code>/nlr test</code> deals you a hand.</p></div>
+      <div class="step rv"><span class="num">03</span><h3>Restart or /reload</h3><p>Fresh install or upgrading from 0.2.0? Restart the game so the new foil textures load. Then open the Ninjadex from the book button on the card and stare at your history.</p></div>
     </div>
 
     <div class="compat rv">
@@ -587,15 +640,64 @@ document.getElementById("arrive").onclick = () => {
   handChat.textContent = `NinjaLooterReport: ${r.name} rolled Need on [${r.item}] (${r.reason}). Ninja count: ${r.n}`;
 };
 
-// lazy: build the hand and the swatches when they come near the viewport
+// lazy: build the hand, the Ninjadex and the swatches when they come near the viewport
 const lazy = new IntersectionObserver(es => es.forEach(e => {
   if (!e.isIntersecting) return;
   lazy.unobserve(e.target);
   if (e.target === stage) startHand();
+  else if (e.target.id === "dexWin") buildDex();
   else C.makeSwatches(document.getElementById("swGrid"), document.getElementById("tierChips"), "epic");
 }), { rootMargin: "400px 0px" });
 lazy.observe(stage);
+lazy.observe(document.getElementById("dexWin"));
 lazy.observe(document.getElementById("foil"));
+
+// ---- the Ninjadex mock: the same five fictional samples, sorted and filtered in-page ----
+const TIER_ORDER = { common:1, uncommon:2, rare:3, epic:4, legendary:5 };
+const MON = { jan:0, feb:1, mar:2, apr:3, may:4, jun:5, jul:6, aug:7, sep:8, oct:9, nov:10, dec:11 };
+const dateVal = s => { const p = String(s).toLowerCase().split(" "); return (MON[p[0]] ?? 0) * 100 + (parseInt(p[1], 10) || 0); };
+const dexGrid = document.getElementById("dexGrid");
+let dexSort = "caught", dexClass = null, dexBuilt = false;
+function dexRender() {
+  const list = HAND.filter(r => !dexClass || r.cls === dexClass).slice().sort((a, b) =>
+    dexSort === "new" ? dateVal(b.date) - dateVal(a.date) :
+    dexSort === "rarest" ? TIER_ORDER[b.tier] - TIER_ORDER[a.tier] :
+    b.n - a.n);
+  dexGrid.textContent = "";
+  for (const r of list) {
+    const cell = document.createElement("div");
+    cell.className = "dex-cell";
+    C.makeCard(cell, r);
+    dexGrid.appendChild(cell);
+  }
+}
+function buildDex() {
+  if (dexBuilt) return; dexBuilt = true;
+  const chips = document.getElementById("dexChips");
+  const mk = (cls, label, isAll) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "dex-chip" + (isAll ? " all" : "");
+    b.dataset.cls = cls; b.setAttribute("aria-pressed", String(cls === dexClass));
+    b.setAttribute("aria-label", cls ? "Show only " + cls + " ninjas" : "Show all ninjas");
+    if (isAll) b.textContent = "ALL";
+    else b.innerHTML = `<img src="assets/icons/classicon_${cls.toLowerCase()}.jpg" alt="" width="24" height="24" decoding="async">`;
+    b.onclick = () => {
+      dexClass = b.dataset.cls || null;
+      chips.querySelectorAll(".dex-chip").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+      dexRender();
+    };
+    chips.appendChild(b);
+  };
+  mk("", "ALL", true);
+  const CLS = ["PALADIN", "WARLOCK", "ROGUE", "MAGE", "PRIEST"];
+  for (let i = 0; i < 9; i++) mk(CLS[i % CLS.length]);   // only five class icons exist on the site, so they repeat
+  document.querySelectorAll(".dex-tab").forEach(t => t.onclick = () => {
+    dexSort = t.dataset.sort;
+    document.querySelectorAll(".dex-tab").forEach(x => x.setAttribute("aria-pressed", String(x === t)));
+    dexRender();
+  });
+  dexRender();
+}
 })();
 </script>
 </body>
