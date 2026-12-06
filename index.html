@@ -181,13 +181,14 @@ header::before{content:"";position:absolute;inset:-40% -20% auto;height:120%;bac
 .dex-chip img{width:100%;height:100%;display:block;filter:grayscale(1) brightness(.8)}
 .dex-chip.all{width:auto;border-radius:999px;padding:3px 10px;font-family:var(--mono);font-size:10px;font-weight:600;letter-spacing:.08em;color:#f5c242;border-color:#f5c242;background:transparent}
 .dex-chip[aria-pressed="true"]{border-color:#f5c242;box-shadow:0 0 0 1px rgba(245,194,66,.45)}
-.dex-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;align-items:start;padding-top:6px}
-.dex-cell{min-width:0}
-.dex-cell .nc{zoom:.55;transition:transform .18s ease}
+.dex-grid{display:grid;grid-template-columns:repeat(4,190px);justify-content:center;gap:18px 22px;align-items:start;padding-top:6px}
+.dex-cell{width:190px}
+.dex-cell .nc{width:344px;zoom:.55;transition:transform .18s ease}
 .dex-cell:hover .nc{transform:translateY(-6px) scale(1.04)}
 .dex-cell:hover .nc-card{box-shadow:0 22px 54px rgba(0,0,0,.65),0 0 30px rgba(255,128,0,.10)}
 .dex .nc-pill,.dex .nc-btns,.dex .nc-actdiv{display:none}
-@media(max-width:900px){.dex-grid{grid-template-columns:repeat(2,1fr)}.dex-cell .nc{zoom:.44}}
+@media(max-width:900px){.dex-grid{grid-template-columns:repeat(2,190px)}}
+@media(max-width:520px){.dex{padding:14px 10px}.dex-grid{grid-template-columns:repeat(2,145px);gap:10px}.dex-cell{width:145px}.dex-cell .nc{zoom:.42}.dex-chips{justify-content:flex-start}.dex-chip{width:22px;height:22px}}
 @media(prefers-reduced-motion:reduce){.dex-cell:hover .nc{transform:none}}
 
 /* ---------- foil swatches ---------- */
@@ -689,8 +690,8 @@ function buildDex() {
     chips.appendChild(b);
   };
   mk("", "ALL", true);
-  const CLS = ["PALADIN", "WARLOCK", "ROGUE", "MAGE", "PRIEST"];
-  for (let i = 0; i < 9; i++) mk(CLS[i % CLS.length]);   // only five class icons exist on the site, so they repeat
+  // the nine Classic-era classes, in the game's order (like the in-game chips)
+  for (const c of ["WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "SHAMAN", "MAGE", "WARLOCK", "DRUID"]) mk(c);
   document.querySelectorAll(".dex-tab").forEach(t => t.onclick = () => {
     dexSort = t.dataset.sort;
     document.querySelectorAll(".dex-tab").forEach(x => x.setAttribute("aria-pressed", String(x === t)));
