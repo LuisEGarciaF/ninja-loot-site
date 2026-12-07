@@ -16,7 +16,8 @@ const TEXF = { beams:"beams", diag:"diagonal", glitter:"glitter", noise:"noise",
   runes:"runes", dragonscale:"dragonscale", sakura:"sakura", nebula:"nebula", topo:"topo", diamond:"diamond", storm:"storm",
   blood:"blood", void:"void", goldleaf:"goldleaf", prism:"prism", sunset:"sunset", starburst:"starburst", polka:"polka",
   lattice:"lattice", fireworks:"fireworks", ocean:"ocean", pixel:"pixel", feathers:"feathers", web:"web", crystal:"crystal",
-  sandstorm:"sandstorm", rainbowarc:"rainbowarc" };
+  sandstorm:"sandstorm", rainbowarc:"rainbowarc",
+  opal:"opal", moonlight:"moonlight", thorns:"thorns", quicksilver:"quicksilver", stainedglass:"stainedglass", comet:"comet", eclipse:"eclipse", bamboo:"bamboo", coins:"coins", dewdrops:"dewdrops", argyle:"argyle", rift:"rift" };
 const texURL = k => `${BASE}tex/holo-${TEXF[k]}.webp`;
 const iconURL = k => `${BASE}icons/${k}.jpg`;
 const handURL = k => `${BASE}tex/hand-card-${k}.webp`;

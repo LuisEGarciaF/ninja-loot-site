@@ -1,4 +1,4 @@
-// Foil pattern library, ported verbatim from NinjaLooterReport HoloPatterns.lua (v0.4.3, 66 patterns)
+// Foil pattern library, ported verbatim from NinjaLooterReport HoloPatterns.lua (branch more-foils-5, 78 patterns)
 // (HOLO_PATTERNS / HOLO_STRENGTH). Regenerate from the tag; do not hand-edit.
 (() => {
 const G = (size, art, info, color) => ({ glare:true, tex:"glare", size, art, info, tint:0, color, hoverOnly:true });
@@ -243,6 +243,42 @@ const HOLO_PATTERNS = [
     { key:"rainbowarc", name:"Rainbow arc", rest:0.40, layers:[
         { tex:"rainbowarc", su:0.9, sv:0.9, tu:0.1, tv:0.1, art:0.55, info:0.09, tint:0 },
         G(180, 0.50, 0.12) ] },
+    { key:"opal", name:"Opal", rest:0.40, layers:[
+        { tex:"opal", tile:128, tu:0.3, tv:0.3, art:0.38, info:0.08, tint:0 },
+        G(170, 0.50, 0.12) ] },
+    { key:"moonlight", name:"Moonlight", rest:0.40, layers:[
+        { tex:"moonlight", su:0.9, sv:0.9, tu:0.1, tv:0.1, art:0.65, info:0.09, tint:0 },
+        G(180, 0.50, 0.12, [0.85, 0.90, 1.00]) ] },
+    { key:"thorns", name:"Thorns", rest:0.40, layers:[
+        { tex:"thorns", tile:128, tu:0.3, tv:0.3, art:0.40, info:0.08, tint:0 },
+        G(170, 0.50, 0.12, [0.85, 0.95, 0.65]) ] },
+    { key:"quicksilver", name:"Quicksilver", rest:0.40, layers:[
+        { tex:"quicksilver", tile:128, tu:0.35, tv:0.2, art:0.36, info:0.08, tint:0 },
+        G(170, 0.50, 0.12, [0.90, 0.93, 1.00]) ] },
+    { key:"stainedglass", name:"Stained glass", rest:0.40, layers:[
+        { tex:"stainedglass", tile:128, tu:0.3, tv:0.3, art:0.28, info:0.08, tint:0 },
+        G(170, 0.50, 0.12, [1.00, 0.90, 0.75]) ] },
+    { key:"comet", name:"Comet", rest:0.40, layers:[
+        { tex:"comet", su:0.9, sv:0.9, tu:0.1, tv:0.1, art:0.50, info:0.09, tint:0 },
+        G(180, 0.50, 0.12, [0.80, 0.90, 1.00]) ] },
+    { key:"eclipse", name:"Eclipse", rest:0.40, layers:[
+        { tex:"eclipse", su:0.9, sv:0.9, tu:0.1, tv:0.1, art:0.48, info:0.09, tint:0 },
+        G(180, 0.50, 0.12, [1.00, 0.90, 0.70]) ] },
+    { key:"bamboo", name:"Bamboo", rest:0.40, layers:[
+        { tex:"bamboo", tile:128, tu:0.25, tv:0.4, art:0.36, info:0.08, tint:0 },
+        G(170, 0.50, 0.12, [0.80, 0.95, 0.70]) ] },
+    { key:"coins", name:"Coins", rest:0.40, layers:[
+        { tex:"coins", tile:128, tu:0.3, tv:0.25, art:0.55, info:0.10, tint:0 },
+        G(170, 0.50, 0.12, [1.00, 0.88, 0.55]) ] },
+    { key:"dewdrops", name:"Dewdrops", rest:0.40, layers:[
+        { tex:"dewdrops", tile:128, tu:0.3, tv:0.3, art:0.45, info:0.10, tint:0 },
+        G(170, 0.50, 0.12, [0.85, 0.93, 1.00]) ] },
+    { key:"argyle", name:"Argyle", rest:0.40, layers:[
+        { tex:"argyle", tile:128, tu:0.3, tv:0.3, art:0.34, info:0.08, tint:0 },
+        G(170, 0.50, 0.12, [0.95, 0.88, 1.00]) ] },
+    { key:"rift", name:"Rift", rest:0.40, layers:[
+        { tex:"rift", su:0.9, sv:0.9, tu:0.1, tv:0.1, art:0.38, info:0.09, tint:0 },
+        G(180, 0.50, 0.12, [0.95, 0.70, 1.00]) ] },
 ]
 const HOLO_STRENGTH = { common:0.45, uncommon:0.62, rare:0.78, epic:0.90, legendary:1.00 }
 window.NLR_HOLO = { HOLO_PATTERNS, HOLO_STRENGTH };
