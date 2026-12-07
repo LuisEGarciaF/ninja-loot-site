@@ -1,4 +1,4 @@
-// Foil pattern library, ported verbatim from NinjaLooterReport Popup.lua (v0.3.2, 30 patterns)
+// Foil pattern library, ported verbatim from NinjaLooterReport HoloPatterns.lua (v0.4.3, 66 patterns)
 // (HOLO_PATTERNS / HOLO_STRENGTH). Regenerate from the tag; do not hand-edit.
 (() => {
 const G = (size, art, info, color) => ({ glare:true, tex:"glare", size, art, info, tint:0, color, hoverOnly:true });
@@ -131,6 +131,117 @@ const HOLO_PATTERNS = [
     { key:"constellation", name:"Constellation", rest:0.55, layers:[
         { tex:"constellation", tile:128, tu:0.3, tv:0.3, art:1.00, info:0.11, tint:0.1 },
         { tex:"cosmos", tile:256, tu:-0.2, tv:-0.2, art:0.32, info:0.05, tint:0.1 },
+        G(180, 0.50, 0.12) ] },
+    { key:"halftone", name:"Halftone", rest:0.35, layers:[
+        { tex:"halftone", tile:128, tu:0.4, tv:0.4, art:0.22, info:0.08, tint:0.1 },
+        { tex:"noise", tile:128, tu:0.2, tv:0.2, art:0.10, info:0.03, tint:0 },
+        G(170, 0.50, 0.12) ] },
+    { key:"chevron", name:"Chevron", rest:0.35, layers:[
+        { tex:"chevron", tile:128, tu:0.4, tv:0.2, art:0.22, info:0.07, tint:0.1 },
+        G(170, 0.50, 0.12) ] },
+    { key:"bubbles", name:"Bubbles", rest:0.35, layers:[
+        { tex:"bubbles", tile:128, tu:0.3, tv:0.4, art:0.42, info:0.10, tint:0.1 },
+        G(170, 0.50, 0.12) ] },
+    { key:"galaxy", name:"Galaxy", rest:0.35, layers:[
+        { tex:"galaxy", su:0.85, sv:0.85, tu:0.15, tv:0.15, art:0.70, info:0.10, tint:0.1 },
+        { tex:"glitter", tile:256, tu:-0.3, tv:-0.3, art:0.22, info:0.05, tint:0 },
+        G(170, 0.50, 0.12) ] },
+    { key:"kaleidoscope", name:"Kaleidoscope", rest:0.35, layers:[
+        { tex:"kaleidoscope", su:0.9, sv:0.9, tu:0.1, tv:0.1, art:0.40, info:0.09, tint:0 },
+        G(170, 0.50, 0.12) ] },
+    { key:"circuit", name:"Circuit", rest:0.35, layers:[
+        { tex:"circuit", tile:128, tu:0.3, tv:0.3, art:0.28, info:0.09, tint:0.15 },
+        G(170, 0.50, 0.12) ] },
+    { key:"tartan", name:"Tartan", rest:0.40, layers:[
+        { tex:"tartan", tile:128, tu:0.2, tv:0.2, art:0.28, info:0.09, tint:0.1 },
+        G(170, 0.50, 0.12) ] },
+    { key:"waves", name:"Waves", rest:0.35, layers:[
+        { tex:"waves", tile:128, tu:0.5, tv:0.15, art:0.40, info:0.10, tint:0.15 },
+        G(170, 0.50, 0.12) ] },
+    { key:"embers", name:"Embers", rest:0.40, layers:[
+        { tex:"embers", tile:128, tu:0.3, tv:0.5, art:0.55, info:0.10, tint:0 },
+        { tex:"glitter", tile:224, tu:-0.4, tv:-0.4, art:0.25, info:0.05, tint:0, color:[1.00, 0.60, 0.25] },
+        G(170, 0.50, 0.12, [1.00, 0.85, 0.60]) ] },
+    { key:"holy", name:"Holy", rest:0.40, layers:[
+        { tex:"holy", su:0.9, sv:0.9, tu:0.1, tv:0.1, art:0.45, info:0.10, tint:0.15 },
+        G(180, 0.55, 0.12, [1.00, 0.95, 0.80]) ] },
+    { key:"nature", name:"Nature", rest:0.35, layers:[
+        { tex:"nature", tile:128, tu:0.2, tv:0.4, art:0.55, info:0.09, tint:0 },
+        G(170, 0.50, 0.12) ] },
+    { key:"shadow", name:"Shadow", rest:0.45, layers:[
+        { tex:"shadow", tile:128, tu:0.4, tv:0.2, art:0.30, info:0.08, tint:0 },
+        G(170, 0.50, 0.12, [0.80, 0.70, 1.00]) ] },
+    { key:"snowflake", name:"Snowflake", rest:0.35, layers:[
+        { tex:"snowflake", tile:128, tu:0.3, tv:0.3, art:0.60, info:0.09, tint:0 },
+        G(170, 0.50, 0.12, [0.85, 0.95, 1.00]) ] },
+    { key:"runes", name:"Runes", rest:0.35, layers:[
+        { tex:"runes", tile:128, tu:0.3, tv:0.4, art:0.55, info:0.10, tint:0 },
+        G(170, 0.50, 0.12, [0.70, 1.00, 0.95]) ] },
+    { key:"dragonscale", name:"Dragonscale", rest:0.35, layers:[
+        { tex:"dragonscale", tile:128, tu:0.3, tv:0.3, art:0.46, info:0.09, tint:0 },
+        G(170, 0.50, 0.12, [0.85, 1.00, 0.85]) ] },
+    { key:"sakura", name:"Sakura", rest:0.35, layers:[
+        { tex:"sakura", tile:128, tu:0.3, tv:0.4, art:0.60, info:0.10, tint:0 },
+        G(170, 0.50, 0.12, [1.00, 0.85, 0.90]) ] },
+    { key:"nebula", name:"Nebula", rest:0.35, layers:[
+        { tex:"nebula", su:0.55, sv:0.55, tu:0.45, tv:0.45, art:0.38, info:0.09, tint:0 },
+        G(180, 0.50, 0.12) ] },
+    { key:"topo", name:"Topo", rest:0.35, layers:[
+        { tex:"topo", tile:128, tu:0.3, tv:0.3, art:0.36, info:0.09, tint:0 },
+        G(170, 0.50, 0.12) ] },
+    { key:"diamond", name:"Diamond", rest:0.35, layers:[
+        { tex:"diamond", tile:128, tu:0.4, tv:0.4, art:0.30, info:0.09, tint:0 },
+        G(170, 0.50, 0.12, [0.85, 0.95, 1.00]) ] },
+    { key:"storm", name:"Storm", rest:0.35, layers:[
+        { tex:"storm", tile:128, tu:0.2, tv:0.5, art:0.42, info:0.09, tint:0 },
+        G(170, 0.50, 0.12, [0.80, 0.85, 0.95]) ] },
+    { key:"blood", name:"Blood", rest:0.40, layers:[
+        { tex:"blood", tile:128, tu:0.3, tv:0.5, art:0.55, info:0.10, tint:0 },
+        G(170, 0.50, 0.12, [1.00, 0.75, 0.70]) ] },
+    { key:"void", name:"Void", rest:0.35, layers:[
+        { tex:"void", su:0.6, sv:0.6, tu:0.4, tv:0.4, art:0.40, info:0.09, tint:0 },
+        G(170, 0.50, 0.12, [0.80, 0.70, 1.00]) ] },
+    { key:"goldleaf", name:"Gold leaf", rest:0.40, layers:[
+        { tex:"goldleaf", tile:128, tu:0.3, tv:0.3, art:0.28, info:0.08, tint:0 },
+        G(170, 0.55, 0.12, [1.00, 0.90, 0.60]) ] },
+    { key:"prism", name:"Prism", rest:0.35, layers:[
+        { tex:"prism", su:0.9, sv:0.9, tu:0.1, tv:0.1, art:0.38, info:0.09, tint:0 },
+        G(180, 0.50, 0.12) ] },
+    { key:"sunset", name:"Sunset", rest:0.40, layers:[
+        { tex:"sunset", su:0.9, sv:0.9, tu:0.1, tv:0.1, art:0.40, info:0.09, tint:0 },
+        G(180, 0.50, 0.12, [1.00, 0.85, 0.70]) ] },
+    { key:"starburst", name:"Starburst", rest:0.40, layers:[
+        { tex:"starburst", su:0.9, sv:0.9, tu:0.1, tv:0.1, art:0.42, info:0.09, tint:0 },
+        G(180, 0.50, 0.12) ] },
+    { key:"polka", name:"Polka", rest:0.40, layers:[
+        { tex:"polka", tile:128, tu:0.3, tv:0.3, art:0.38, info:0.07, tint:0 },
+        G(170, 0.50, 0.12) ] },
+    { key:"lattice", name:"Lattice", rest:0.40, layers:[
+        { tex:"lattice", tile:128, tu:0.3, tv:0.3, art:0.32, info:0.08, tint:0 },
+        G(170, 0.50, 0.12, [0.90, 0.95, 1.00]) ] },
+    { key:"fireworks", name:"Fireworks", rest:0.40, layers:[
+        { tex:"fireworks", tile:128, tu:0.3, tv:0.3, art:0.60, info:0.10, tint:0 },
+        G(170, 0.50, 0.12, [1.00, 0.90, 0.75]) ] },
+    { key:"ocean", name:"Ocean", rest:0.35, layers:[
+        { tex:"ocean", tile:128, tu:0.4, tv:0.2, art:0.36, info:0.09, tint:0 },
+        G(170, 0.50, 0.12, [0.75, 0.95, 1.00]) ] },
+    { key:"pixel", name:"Pixel", rest:0.40, layers:[
+        { tex:"pixel", tile:128, tu:0.25, tv:0.25, art:0.28, info:0.03, tint:0 },
+        G(170, 0.50, 0.12) ] },
+    { key:"feathers", name:"Feathers", rest:0.40, layers:[
+        { tex:"feathers", tile:128, tu:0.3, tv:0.3, art:0.60, info:0.10, tint:0 },
+        G(170, 0.50, 0.12) ] },
+    { key:"web", name:"Web", rest:0.40, layers:[
+        { tex:"web", su:0.9, sv:0.9, tu:0.1, tv:0.1, art:0.45, info:0.09, tint:0 },
+        G(180, 0.50, 0.12, [0.90, 0.93, 1.00]) ] },
+    { key:"crystal", name:"Crystal", rest:0.35, layers:[
+        { tex:"crystal", tile:128, tu:0.3, tv:0.3, art:0.34, info:0.08, tint:0 },
+        G(170, 0.50, 0.12, [0.90, 0.80, 1.00]) ] },
+    { key:"sandstorm", name:"Sandstorm", rest:0.40, layers:[
+        { tex:"sandstorm", tile:128, tu:0.6, tv:0.15, art:0.42, info:0.09, tint:0 },
+        G(170, 0.50, 0.12, [1.00, 0.88, 0.60]) ] },
+    { key:"rainbowarc", name:"Rainbow arc", rest:0.40, layers:[
+        { tex:"rainbowarc", su:0.9, sv:0.9, tu:0.1, tv:0.1, art:0.55, info:0.09, tint:0 },
         G(180, 0.50, 0.12) ] },
 ]
 const HOLO_STRENGTH = { common:0.45, uncommon:0.62, rare:0.78, epic:0.90, legendary:1.00 }

@@ -10,7 +10,13 @@ const TEXF = { beams:"beams", diag:"diagonal", glitter:"glitter", noise:"noise",
   sunpillar:"sunpillar", crisscross:"crisscross", cosmos:"cosmos", etched:"etched", pastel:"pastel",
   spectrum:"spectrum", brushed:"brushed", shiny:"shiny", sunburst:"sunburst", ice:"ice", ripple:"ripple",
   plasma:"plasma", scales:"scales", aurora:"aurora", stars:"stars",
-  refractor:"refractor", prizm:"prizm", mosaic:"mosaic", honeycomb:"honeycomb", xfractor:"xfractor", confetti:"confetti", lightning:"lightning", lava:"lava", frost:"frost", arcane:"arcane", fel:"fel", constellation:"constellation" };
+  refractor:"refractor", prizm:"prizm", mosaic:"mosaic", honeycomb:"honeycomb", xfractor:"xfractor", confetti:"confetti", lightning:"lightning", lava:"lava", frost:"frost", arcane:"arcane", fel:"fel", constellation:"constellation",
+  halftone:"halftone", chevron:"chevron", bubbles:"bubbles", galaxy:"galaxy", kaleidoscope:"kaleidoscope", circuit:"circuit",
+  tartan:"tartan", waves:"waves", embers:"embers", holy:"holy", nature:"nature", shadow:"shadow", snowflake:"snowflake",
+  runes:"runes", dragonscale:"dragonscale", sakura:"sakura", nebula:"nebula", topo:"topo", diamond:"diamond", storm:"storm",
+  blood:"blood", void:"void", goldleaf:"goldleaf", prism:"prism", sunset:"sunset", starburst:"starburst", polka:"polka",
+  lattice:"lattice", fireworks:"fireworks", ocean:"ocean", pixel:"pixel", feathers:"feathers", web:"web", crystal:"crystal",
+  sandstorm:"sandstorm", rainbowarc:"rainbowarc" };
 const texURL = k => `${BASE}tex/holo-${TEXF[k]}.webp`;
 const iconURL = k => `${BASE}icons/${k}.jpg`;
 const handURL = k => `${BASE}tex/hand-card-${k}.webp`;
@@ -266,10 +272,18 @@ function makeCard(container, data, opts = {}) {
 
 // ---- the hand (Popup.lua FAN_* / HAND_*, FanGeometry, SlotPose, CentrePose, LayoutHand) ----
 const CARD_W = 344, FAN_W = 316, FAN_H = 440, FAN_ANGLE = [12, 24], FAN_RADIUS = 760, FAN_SINK = 16, HAND_TEX_PAD = 1/64;
-const FAN_ART = [16, 16, 300, 254], FAN_ICON = [245, 135, 72], FAN_PORT = [242, 135, 100, 4], FAN_PORT_ICON = [36, 36, 36];
+// v0.4.3 full-detail side cards: the centre card's layout scaled by FAN_S (Popup.lua FL table)
+const FAN_ART = [9, 9, 307, 231], FAN_INFO = [11, 238, 305, 433], FAN_S = 298/336;
+const HERO_PORTRAIT = 128, HERO_RING = 4, HERO_Y = 8;
+const FL = {
+  INFO_TOP: 12, LABEL_SIZE: 10, PILL_H: 20, PILL_A: 0.35, TEXT_W: CARD_W - 32, DESC_MAX: 10, FOIL_IN: 7,
+  TEXT: [ { key:"name", size:21, gap:6, h:24 }, { key:"pill", gap:8, h:20 }, { key:"itemName", size:15, gap:4, h:18 },
+          { key:"itemSub", size:11, gap:4, h:14 }, { key:"reason", size:11, gap:6, h:14 }, { key:"stats", size:11, gap:10, h:14 } ],
+};
+FL.DESC_BOTTOM = (FAN_INFO[3] - FAN_INFO[1]) / FAN_S - 6;
 const HAND_DIM = [0.80, 0.68], HAND_LIFT = 14, HAND_MOVE_T = 0.22, HAND_FADE_T = 0.10, HAND_HOVER_T = 0.12;
-const FAN_ROWS = [ { key:"name", x:94, y:294, w:100, size:15, h:18 }, { key:"tier", x:97, y:318, w:96, size:11, h:13 },
-                   { key:"item", x:100, y:347, w:92, size:12, h:30, wrap:true }, { key:"stats", x:105, y:392, w:84, size:11, h:13 } ];
+const fanMeasure = document.createElement("canvas").getContext("2d");
+const fanTextW = (txt, size, weight) => { fanMeasure.font = `${weight || 400} ${size}px Archivo, system-ui, sans-serif`; return fanMeasure.measureText(txt).width; };
 const HAND_SLOTS = [[1, 1], [1, -1], [2, 1], [2, -1]];   // inner right, inner left, outer right, outer left
 
 function fanGeometry(depth, cardH) {
@@ -324,35 +338,93 @@ function makeHand(stageEl, allRecords, opts = {}) {
     el.style.filter = `brightness(${p.lit})`;
     el.style.opacity = p.al == null ? 1 : p.al;
   }
-  function fanCard(r, mirror) {   // BuildFanCard + DrawFanCard: rotated mock from the three hand-card textures
-    const t = RARITY[r.tier], tc = t.color, cc = CLASS_RGB[r.cls];
-    const spec = HOLO_PATTERNS[patternFor(r.key || r.name)].layers[0];
-    const b = spec.color || [1,1,1], mix = Math.max(spec.tint || 0, 0.35);
-    const fc = [0,1,2].map(j => b[j] + (tc[j]-b[j])*mix), fa = 0.60*HOLO_STRENGTH[r.tier];
+  // BuildFanCard + DrawFanCard (v0.4.3): the centre card scaled by FAN_S on the baked body/frame textures:
+  // portrait centred in the art (or the big item icon), item icon on the art's OUTER bottom corner, the full
+  // info box (name, rarity badge, item, slot/type/iLvl, Need reason, tally line, ITEM DESCRIPTION rows cut
+  // whole at the box bottom) and the record's own foil at rest. The whole element is rotated, text included.
+  function fanCard(r, mirror) {
+    const t = RARITY[r.tier], tc = t.color, cc = CLASS_RGB[r.cls], S = FAN_S;
+    const recipe = HOLO_PATTERNS[patternFor(r.key || r.name)], strength = HOLO_STRENGTH[r.tier];
     const el = document.createElement("div"); el.className = "nh-fan"; el.setAttribute("aria-hidden", "true");
+    el.dataset.pattern = recipe.key;
     const pad = HAND_TEX_PAD/(1 - 2*HAND_TEX_PAD), iw = FAN_W*(1 + 2*pad), ih = FAN_H*(1 + 2*pad);
-    const img = (k, extra) => `<img class="nh-tex" src="${handURL(k)}" alt="" width="${iw.toFixed(1)}" height="${ih.toFixed(1)}" style="left:${-FAN_W*pad}px;top:${-FAN_H*pad}px;width:${iw}px;height:${ih}px;${mirror ? "transform:scaleX(-1);" : ""}${extra}">`;
+    const img = (k, extra) => `<img class="nh-tex" src="${handURL(k)}" alt="" width="${iw.toFixed(1)}" height="${ih.toFixed(1)}" style="left:${-FAN_W*pad}px;top:${-FAN_H*pad}px;width:${iw}px;height:${ih}px;${extra}">`;
+    const box = (x, y, w, h, cls, css) => `<div class="${cls}" style="left:${x-w/2}px;top:${y-h/2}px;width:${w}px;height:${h}px;${css}"></div>`;
     const ax = (FAN_ART[0]+FAN_ART[2])/2, ay = (FAN_ART[1]+FAN_ART[3])/2;
-    // portrait (v0.3.1): on the icon slot, 100px in a 108px class ring, small 36px item icon at its bottom-outer edge
     const port = !!r.pt, sx = mirror ? -1 : 1;
-    const pcx = mirror ? FAN_W - FAN_PORT[0] : FAN_PORT[0], pcy = FAN_PORT[1], pd = FAN_PORT[2], pr = pd + 2*FAN_PORT[3];
-    const ix = port ? pcx + sx*FAN_PORT_ICON[0] : (mirror ? FAN_W - FAN_ICON[0] : FAN_ICON[0]);
-    const iy = port ? pcy + FAN_PORT_ICON[1] : FAN_ICON[1], isz = port ? FAN_PORT_ICON[2] : FAN_ICON[2];
-    const gx = port ? pcx : ix, gy = port ? pcy : iy, gs = port ? pd*1.7 : isz*1.9;
-    const txt = { name:r.name, tier:t.label, item:r.item, stats:`iLvl ${r.ilvl}  ·  x${r.n}` };
-    const col = { name:hex(cc), tier:hex(tc), item:QUALITY[r.q], stats:"#9494a8" };
-    const ff = tintFilter(tc), fo = tintFilter(fc);
-    el.innerHTML = img("body", "") +
-      `<div class="nh-glow" style="left:${ax-115}px;top:${ay-115}px;width:230px;height:230px;background:radial-gradient(circle, ${rgba(cc,.30)}, transparent 70%)"></div>` +
-      `<div class="nh-glow" style="left:${gx-gs/2}px;top:${gy-gs/2}px;width:${gs}px;height:${gs}px;background:radial-gradient(circle, ${rgba(tc,.55)}, transparent 70%)"></div>` +
-      (port ? "" : `<img class="nh-icon" src="${iconURL(r.icon)}" alt="" width="${isz}" height="${isz}" style="left:${ix-isz/2}px;top:${iy-isz/2}px">`) +
-      img("frame", ff ? `filter:${ff};` : "") +
-      (port ? `<div class="nh-disc" style="left:${pcx-pr/2}px;top:${pcy-pr/2}px;width:${pr}px;height:${pr}px;background:${hex(cc)}"></div>` +
-        `<img class="nh-port" src="${portURL(r.pt)}" alt="" width="${pd}" height="${pd}" style="left:${pcx-pd/2}px;top:${pcy-pd/2}px">` : "") +
-      `<div class="nh-foil" style="${fo ? `filter:${fo};` : ""}opacity:${fa}">${img("foil", "")}</div>` +
-      (port ? `<div class="nh-disc nh-sq" style="left:${ix-isz/2-2}px;top:${iy-isz/2-2}px;width:${isz+4}px;height:${isz+4}px;background:${hex(tc)}"></div>` +
-        `<img class="nh-icon" src="${iconURL(r.icon)}" alt="" width="${isz}" height="${isz}" style="left:${ix-isz/2}px;top:${iy-isz/2}px">` : "") +
-      FAN_ROWS.map(row => `<div class="nh-text${row.wrap ? " nh-wrap" : ""}" style="left:${FAN_W/2 + (mirror ? -1 : 1)*row.x - row.w/2}px;top:${row.y-row.h/2}px;width:${row.w}px;height:${row.h}px;font-size:${row.size}px;line-height:${row.wrap ? row.h/2 : row.h}px;color:${col[row.key]}">${esc(txt[row.key])}</div>`).join("");
+    const hero = [ax, ay - HERO_Y*S, HERO_PORTRAIT*S, HERO_RING*S];                          // FL.HERO
+    const ic = port ? [FAN_ART[2] - 35*S, FAN_ART[3] - 35*S, 54*S] : [ax, ay - 4*S, 96*S];   // FL.ICON / FL.ICON_BIG
+    const ix = FAN_W/2 + sx*(ic[0] - FAN_W/2), iy = ic[1], rim = ic[2], isz = ic[2] - 4*S;
+    const gs = port ? 86*S : rim*1.9, ff = tintFilter(tc);
+    let html = img("body", "") +
+      box(ax, ay, 230, 230, "nh-glow", `background:radial-gradient(circle, ${rgba(cc,.30)}, transparent 70%)`) +
+      box(ix, iy, gs, gs, "nh-glow", `background:radial-gradient(circle, ${rgba(tc,.55)}, transparent 70%)`);
+    if (port) {
+      const pr = hero[2] + 2*hero[3];
+      html += box(hero[0], hero[1], pr, pr, "nh-disc", `background:${hex(cc)}`) +
+        `<img class="nh-port" src="${portURL(r.pt)}" alt="" width="${Math.round(hero[2])}" height="${Math.round(hero[2])}" style="left:${hero[0]-hero[2]/2}px;top:${hero[1]-hero[2]/2}px;width:${hero[2]}px;height:${hero[2]}px">`;
+    }
+    html += box(ix, iy, rim, rim, "nh-disc nh-rim", `background:${rgba(tc,.95)}`) +
+      `<img class="nh-icon" src="${iconURL(r.icon)}" alt="" width="${Math.round(isz)}" height="${Math.round(isz)}" style="left:${ix-isz/2}px;top:${iy-isz/2}px;width:${isz}px;height:${isz}px">` +
+      img("frame", ff ? `filter:${ff};` : "");
+    // foil at rest (HoloApply with s = 0): art zone above FAN_INFO top - 4, info zone below (capped)
+    const IN = FL.FOIL_IN, x0 = IN, x1 = FAN_W - IN, split = FAN_INFO[1] - 4;
+    for (const sp of recipe.layers) {
+      if (sp.hoverOnly) continue;
+      const k = sp.glare ? (0.55 + 0.45*strength) : strength;
+      const m = sp.tint || 0, base = sp.color || [1,1,1], filter = tintFilter([0,1,2].map(j => base[j] + (tc[j]-base[j])*m));
+      let su, sv, ou, ov;
+      if (sp.tile) { su = FAN_W/(sp.tile*S); sv = FAN_H/(sp.tile*S); ou = 1; ov = 1; }
+      else { su = sp.su; sv = sp.sv; ou = (1-su)/2; ov = (1-sv)/2; }
+      const bw = FAN_W/su, bh = FAN_H/sv;
+      for (const [zone, y0, y1, cap] of [["art", IN, split, 1], ["info", split, FAN_H - IN, HOLO_INFO_MAX]]) {
+        const a = Math.min(cap, (sp[zone] || 0) * k * recipe.rest);
+        if (a <= 0.002) continue;
+        html += `<div class="nh-foil" style="left:${x0}px;top:${y0}px;width:${x1-x0}px;height:${y1-y0}px;opacity:${a.toFixed(3)};` +
+          `background-image:url(${texURL(sp.tex)});background-repeat:${sp.tile ? "repeat" : "no-repeat"};` +
+          `background-size:${bw}px ${bh}px;background-position:${-ou*bw - x0}px ${-ov*bh - y0}px;` +
+          `${sp.flip ? "transform:scaleX(-1);" : ""}${filter ? `filter:${filter};` : ""}"></div>`;
+      }
+    }
+    // info box: FL.TEXT flow in centre-card px from the info box top, times FAN_S
+    const top0 = FAN_INFO[1], cx = FAN_W/2, tw = FL.TEXT_W*S;
+    const text = (x, y, w, h, size, color, s, cls, css) =>
+      `<div class="nh-text${cls ? " " + cls : ""}" style="left:${x-w/2}px;top:${y-h/2}px;width:${w}px;height:${h}px;font-size:${size}px;line-height:${h}px;color:${color};${css || ""}">${esc(s)}</div>`;
+    const lines = { name:[hex(cc), r.name, "nh-b"], itemName:[QUALITY[r.q], r.item, "nh-b"], itemSub:["#9494a8", r.sub],
+      reason:["#ff8a3d", `ROLLED NEED  ·  ${r.reason.toUpperCase()}`], stats:["#9494a8", `NINJA x${r.n}   ·   LV ${r.lv} · ${r.zone} · ${r.date || "Dec 04"}`] };
+    let y = FL.INFO_TOP;
+    for (const L of FL.TEXT) {
+      const cy = top0 + (y + L.h/2)*S, h = L.h*S;
+      if (L.key === "pill") {   // rarity badge: fill + gem + label
+        const fs = 10.5*S, lw = fanTextW(t.label, fs, 700) + t.label.length*0.06*fs, pw = 25*S + lw, left = cx - pw/2;
+        html += box(cx, cy, pw, h, "nh-pill", `background:${rgba(tc,.14)};border:1px solid ${rgba(tc,.55)}`) +
+          box(left + 12*S, cy, 10*S, 10*S, "nh-gem", `background:${hex(tc)}`) +
+          text(left + 19*S + lw/2, cy, lw + 2, h, fs, hex(tc), t.label, "nh-b nh-lbl");
+      } else {
+        const [color, s, cls] = lines[L.key];
+        html += text(cx, cy, tw, h, L.size*S, color, s, cls);
+      }
+      y += L.h + L.gap;
+    }
+    const rows = (r.rows || []).slice(0, FL.DESC_MAX), lh = 15, rowGap = 3;
+    const divY = y, labelY = divY + 8, firstRow = labelY + FL.LABEL_SIZE + 2 + 8;
+    if (rows.length && firstRow + lh <= FL.DESC_BOTTOM) {   // divider + label only when a row fits under them
+      html += box(cx, top0 + divY*S, tw, Math.max(1, S), "nh-line", `background:${rgba(tc,.25)}`) +
+        `<div class="nh-text nh-lbl" style="left:${cx - tw/2 + 10*S}px;top:${top0 + labelY*S}px;width:${tw}px;height:${12*S}px;font-size:${FL.LABEL_SIZE*S}px;line-height:${12*S}px;color:#9494a8;text-align:left">ITEM DESCRIPTION</div>`;
+      let ry = firstRow;
+      const cw = (FL.TEXT_W - 20), fs = 12*S;
+      for (const row of rows) {
+        const rw = row[2] ? fanTextW(row[2], 12) : 0, lw = row[2] ? Math.max(40, cw - rw - 8) : cw;
+        const n = row[2] ? 1 : Math.min(3, Math.ceil(fanTextW(row[0], 12) / lw));
+        const h = lh*n;
+        if (ry + h > FL.DESC_BOTTOM) break;   // whole rows only
+        const lx = cx - tw/2 + 10*S, top = top0 + ry*S;
+        html += `<div class="nh-text nh-row" style="left:${lx}px;top:${top}px;width:${lw*S}px;height:${h*S}px;font-size:${fs}px;line-height:${lh*S}px;color:${row[1]};white-space:${n > 1 ? "normal" : "nowrap"}">${esc(row[0])}</div>`;
+        if (row[2]) html += `<div class="nh-text nh-row" style="left:${cx + tw/2 - 10*S - (rw + 2)*S}px;top:${top}px;width:${(rw + 2)*S}px;height:${h*S}px;font-size:${fs}px;line-height:${lh*S}px;color:${row[1]};text-align:right">${esc(row[2])}</div>`;
+        ry += h + rowGap;
+      }
+    }
+    el.innerHTML = html;
     handEl.appendChild(el);
     return el;
   }
