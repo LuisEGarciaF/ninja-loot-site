@@ -235,6 +235,7 @@ header::before{content:"";position:absolute;inset:-40% -20% auto;height:120%;bac
 .rule b{display:block;font-weight:700}
 .rule span{color:var(--muted);font-size:13px}
 .rule code{font-family:var(--mono);font-size:12px;color:var(--accent-hot)}
+.rule .new-tag{color:var(--accent);font-size:9.5px}
 
 /* check mock terminal */
 .term{background:#0a0a0e;border:1px solid var(--border);border-radius:14px;overflow:hidden;min-width:0}
@@ -336,11 +337,11 @@ footer a:hover{text-decoration:underline}
       <div class="hero-ctas">
         <a class="btn btn-primary" href="https://www.curseforge.com/wow/addons/ninja-loot" target="_blank" rel="noopener">
           <svg width="15" height="15" viewBox="0 0 15 15" fill="none" aria-hidden="true"><path d="M7.5 1v9m0 0L4 6.5M7.5 10l3.5-3.5M2 13h11" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          Download v0.4.4
+          Download v0.6.0
         </a>
         <a class="btn btn-ghost" href="#hand">See the hand</a>
       </div>
-      <div class="hero-meta">v<b>0.4.4</b> · <b>2,453</b> downloads · Classic era · by <b>Luffy</b></div>
+      <div class="hero-meta">v<b>0.6.0</b> · <b>3,609</b> downloads · Classic era · by <b>Luffy</b></div>
     </div>
 
     <div class="hero-card rv on">
@@ -447,8 +448,11 @@ footer a:hover{text-decoration:underline}
       <div class="dex-grid" id="dexGrid"></div>
     </div>
 
+    <p class="hand-note rv"><b>Forgive, or leave a note.</b> <span class="new-tag">0.6.0</span> Hover a card and click its corner button. <b>Forgive last</b> takes back the most recent report (the group said it was fine), <b>Forgive all</b> clears that player entirely, and a short note shows right on the card. Same thing from chat: <code>/nlr forgive &lt;name&gt; [all]</code> and <code>/nlr note &lt;name&gt; &lt;text&gt;</code>.</p>
+    <p class="hand-note rv"><b>Ninja Duel.</b> <span class="new-tag">0.5.0</span> Challenge a groupmate who also runs the addon with the Duel button or <code>/nlr duel &lt;name&gt;</code>. Pick three ninjas from your Ninjadex and play Top Trumps on ATK, DEF and Infamy, all from the item they stole. Works in a group, outside instances.</p>
+
     <div class="hand-points rv">
-      <div class="point"><b>Full cards, no buttons</b><span>Every ninja gets one full card, all the same size, foil intact. Hover to zoom in; soft shadows do the rest.</span></div>
+      <div class="point"><b>Full cards, all the same size</b><span>Every ninja gets one full card, foil intact. Hover to zoom in; soft shadows do the rest.</span></div>
       <div class="point"><b>Sort and filter</b><span>Most caught, newest or rarest first. Class-icon chips narrow the grid to a single class.</span></div>
       <div class="point"><b>Gold where it counts</b><span>A gold-foil NINJADEX title and your ninja count in gold, straight from the tally. No minis, no clutter.</span></div>
     </div>
@@ -499,6 +503,7 @@ footer a:hover{text-decoration:underline}
         <div class="rule"><span class="dot"></span><div><b>Weapon misfit</b><span>Need on a weapon or shield your class can't equip. <code>ruleWeapon</code></span></div></div>
         <div class="rule"><span class="dot"></span><div><b>Crafting materials</b><span>Need on gems, reagents or trade goods. <code>ruleMaterials</code></span></div></div>
         <div class="rule"><span class="dot off"></span><div><b>Greens</b><span>Need on any uncommon item. Off by default, since needing usable greens is normal. <code>ruleGreens</code></span></div></div>
+        <div class="rule"><span class="dot"></span><div><b>Ignore list <span class="new-tag">0.6.0</span></b><span>Items the whole group usually Needs are never flagged. Ships with Dark Rune, Righteous Orb and the Scourgestones; add or remove with <code>/nlr ignore</code> and <code>/nlr unignore</code>.</span></div></div>
       </div>
 
       <div class="term rv">
@@ -531,8 +536,10 @@ footer a:hover{text-decoration:underline}
       <div class="cmdrow"><code>/nlr on</code><span>enable the addon</span></div>
       <div class="cmdrow"><code>/nlr off</code><span>disable the addon</span></div>
       <div class="cmdrow"><code>/nlr config</code><span>open the settings panel</span></div>
-      <div class="cmdrow"><code>/nlr handscale <i>&lt;0.5-1.2&gt;</i><span class="new-tag">NEW</span></code><span>size of the card hand (default 0.8)</span></div>
+      <div class="cmdrow"><code>/nlr handscale <i>&lt;0.5-1.2&gt;</i></code><span>size of the card hand (default 0.8)</span></div>
       <div class="cmdrow"><code>/nlr ninjas</code><span>list the ninja tally (most flagged first)</span></div>
+      <div class="cmdrow"><code>/nlr forgive <i>&lt;name&gt; [all]</i><span class="new-tag">0.6.0</span></code><span>take back a ninja's last report, or all of them</span></div>
+      <div class="cmdrow"><code>/nlr note <i>&lt;name&gt; &lt;text&gt;</i><span class="new-tag">0.6.0</span></code><span>attach a note to a ninja (no text clears it)</span></div>
       <div class="cmdrow"><code>/nlr reset</code><span>clear the ninja tally and report history</span></div>
       <div class="cmdrow"><code>/nlr announce</code><span>toggle auto-announcing (without the button)</span></div>
       <div class="cmdrow"><code>/nlr lines</code><span>list your announce lines</span></div>
@@ -543,6 +550,10 @@ footer a:hover{text-decoration:underline}
       <div class="cmdrow"><code>/nlr whisperline <i>&lt;text&gt;</i></code><span>set the whisper line ({item} {reason} {name} {count})</span></div>
       <div class="cmdrow"><code>/nlr bubbles</code><span>turn the game's chat bubbles on (yours and party)</span></div>
       <div class="cmdrow"><code>/nlr check <i>&lt;item link&gt; [CLASS] [level]</i></code><span>check an item against the ninja rules</span></div>
+      <div class="cmdrow"><code>/nlr ignore <i>&lt;item link or itemID&gt;</i><span class="new-tag">0.6.0</span></code><span>never flag Needs on this item</span></div>
+      <div class="cmdrow"><code>/nlr unignore <i>&lt;item link, itemID or number&gt;</i><span class="new-tag">0.6.0</span></code><span>flag Needs on this item again</span></div>
+      <div class="cmdrow"><code>/nlr ignored<span class="new-tag">0.6.0</span></code><span>list the items that are never flagged</span></div>
+      <div class="cmdrow"><code>/nlr duel <i>&lt;name&gt;</i><span class="new-tag">0.5.0</span></code><span>challenge a groupmate to a Ninja Duel (accept / decline / forfeit to answer; testcards toggles the built-in test cards)</span></div>
     </div>
   </div>
 </section>
